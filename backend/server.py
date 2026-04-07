@@ -20,137 +20,128 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone, timedelta
 from contextlib import asynccontextmanager
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# JWT Config
 JWT_SECRET = os.environ.get("JWT_SECRET", secrets.token_hex(32))
 JWT_ALGORITHM = "HS256"
 
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ==================== CONSTANTES DU JEU ====================
+# ==================== CONSTANTES JEU (TOUT EN FRANÇAIS) ====================
 
-# 6 Classes cyberpunk
 CLASSES = {
-    "BREACHER": {
-        "name": "Breacher", 
-        "desc": "Attaque brute, critique élevé",
-        "icon": "⚔",
-        "stats": {"atk": 18, "def": 5, "hp": 180, "spd": 1.0, "crit": 12, "crit_dmg": 160}
-    },
-    "GUARDIAN": {
-        "name": "Guardian", 
-        "desc": "Tank, régénération massive",
-        "icon": "🛡",
-        "stats": {"atk": 8, "def": 18, "hp": 300, "spd": 0.8, "crit": 5, "crit_dmg": 130, "regen": 8}
-    },
-    "PHANTOM": {
-        "name": "Phantom", 
-        "desc": "Vitesse, évasion, furtivité",
-        "icon": "👁",
-        "stats": {"atk": 12, "def": 6, "hp": 150, "spd": 1.4, "crit": 15, "crit_dmg": 180, "evasion": 20}
-    },
-    "CIPHER": {
-        "name": "Cipher", 
-        "desc": "Bonus XP et Crédits, collecteur",
-        "icon": "∑",
-        "stats": {"atk": 10, "def": 8, "hp": 200, "spd": 1.0, "crit": 8, "crit_dmg": 150, "xp_bonus": 25, "cr_bonus": 25}
-    },
-    "NETRUNNER": {
-        "name": "Netrunner", 
-        "desc": "Équilibré, bonus drop rate",
-        "icon": "⚡",
-        "stats": {"atk": 14, "def": 10, "hp": 220, "spd": 1.1, "crit": 10, "crit_dmg": 155, "drop_rate": 15}
-    },
-    "ARCHITECT": {
-        "name": "Architect", 
-        "desc": "Vol de vie, épines, survie",
-        "icon": "🏗",
-        "stats": {"atk": 11, "def": 12, "hp": 250, "spd": 0.9, "crit": 7, "crit_dmg": 140, "lifesteal": 8, "thorns": 15}
-    },
+    "BRISEUR": {"name": "Briseur", "desc": "Attaque brute et dégâts critiques dévastateurs", "icon": "⚔", 
+                "stats": {"atk": 20, "def": 6, "hp": 200, "spd": 1.0, "crit": 15, "crit_dmg": 175}},
+    "GARDIEN": {"name": "Gardien", "desc": "Tank ultime avec régénération et boucliers", "icon": "🛡",
+                "stats": {"atk": 8, "def": 22, "hp": 350, "spd": 0.75, "crit": 5, "crit_dmg": 125, "regen": 10, "barriere": 50}},
+    "FANTOME": {"name": "Fantôme", "desc": "Assassin furtif avec évasion et critiques mortels", "icon": "👁",
+                "stats": {"atk": 14, "def": 5, "hp": 140, "spd": 1.5, "crit": 25, "crit_dmg": 220, "evasion": 25}},
+    "CHIFFREUR": {"name": "Chiffreur", "desc": "Spécialiste XP et crédits, collecteur de ressources", "icon": "∑",
+                  "stats": {"atk": 10, "def": 10, "hp": 220, "spd": 1.0, "crit": 8, "crit_dmg": 150, "bonus_xp": 30, "bonus_cr": 30}},
+    "COUREUR": {"name": "Coureur", "desc": "Équilibré avec bonus de drop et vitesse", "icon": "⚡",
+                "stats": {"atk": 15, "def": 12, "hp": 240, "spd": 1.2, "crit": 12, "crit_dmg": 160, "taux_drop": 20}},
+    "ARCHITECTE": {"name": "Architecte", "desc": "Survivaliste avec vol de vie et épines", "icon": "🏗",
+                   "stats": {"atk": 12, "def": 15, "hp": 280, "spd": 0.85, "crit": 8, "crit_dmg": 145, "vol_vie": 10, "epines": 20}},
 }
 
-# 8 Zones avec difficulté progressive
+# 8 Slots d'équipement (comme Idle Hacking)
+SLOTS = {
+    "charge": {"name": "Charge Utile", "icon": "◆", "stat_base": "atk"},
+    "parefeu": {"name": "Pare-feu", "icon": "◈", "stat_base": "def"},
+    "analyseur": {"name": "Analyseur", "icon": "◉", "stat_base": "crit"},
+    "coque": {"name": "Coque", "icon": "⬡", "stat_base": "hp"},
+    "pilote": {"name": "Pilote", "icon": "⚙", "stat_base": "spd"},
+    "routeur": {"name": "Routeur", "icon": "◎", "stat_base": "pen"},
+    "daemon": {"name": "Daemon", "icon": "❋", "stat_base": "regen"},
+    "noyau": {"name": "Noyau", "icon": "✦", "stat_base": "crit_dmg"},
+}
+
+# Zones d'intrusion (inspiré Idle Hacking)
 ZONES = [
-    {"id": 0, "name": "Sous-Réseau Alpha", "tier": 1, "hp_base": 80, "xp": 12, "cr": 8, "icon": "◉"},
-    {"id": 1, "name": "Nexus Commercial", "tier": 1, "hp_base": 300, "xp": 35, "cr": 25, "icon": "◈"},
-    {"id": 2, "name": "Datacenter Omega", "tier": 2, "hp_base": 1200, "xp": 100, "cr": 80, "icon": "◆"},
-    {"id": 3, "name": "Réseau Militaire", "tier": 2, "hp_base": 4500, "xp": 280, "cr": 220, "icon": "⬡"},
-    {"id": 4, "name": "Orbite Satellite", "tier": 3, "hp_base": 18000, "xp": 850, "cr": 650, "icon": "◎"},
-    {"id": 5, "name": "IA Centrale Nexus", "tier": 3, "hp_base": 75000, "xp": 3000, "cr": 2400, "icon": "✦"},
-    {"id": 6, "name": "Noyau Quantique", "tier": 4, "hp_base": 300000, "xp": 12000, "cr": 9500, "icon": "❋"},
-    {"id": 7, "name": "Vide Numérique ∞", "tier": 4, "hp_base": 1000000, "xp": 50000, "cr": 40000, "icon": "∞", "infinite": True},
+    {"id": 0, "name": "Serveur PME", "tier": 1, "hp_base": 100, "xp": 15, "cr": 10, "desc": "Sécurité obsolète, cible facile", 
+     "bonus_rarete": 1.0, "bonus_cr": 1.0, "softcap_kills": 100},
+    {"id": 1, "name": "Réseau Commercial", "tier": 1, "hp_base": 400, "xp": 45, "cr": 35, "desc": "Boutiques en ligne, données clients",
+     "bonus_rarete": 1.1, "bonus_cr": 1.1, "softcap_kills": 150},
+    {"id": 2, "name": "Réseau Corporatif", "tier": 2, "hp_base": 1500, "xp": 150, "cr": 120, "desc": "Sécurité IDS et monitoring SOC",
+     "bonus_rarete": 1.25, "bonus_cr": 1.2, "softcap_kills": 200},
+    {"id": 3, "name": "Datacenter", "tier": 2, "hp_base": 6000, "xp": 500, "cr": 400, "desc": "Infrastructure blindée, réponse automatisée",
+     "bonus_rarete": 1.4, "bonus_cr": 1.35, "softcap_kills": 300},
+    {"id": 4, "name": "Réseau Militaire", "tier": 3, "hp_base": 25000, "xp": 1800, "cr": 1500, "desc": "Défenses de niveau gouvernemental",
+     "bonus_rarete": 1.6, "bonus_cr": 1.5, "softcap_kills": 400},
+    {"id": 5, "name": "Orbite Satellite", "tier": 3, "hp_base": 100000, "xp": 6000, "cr": 5000, "desc": "Systèmes spatiaux classifiés",
+     "bonus_rarete": 1.8, "bonus_cr": 1.7, "softcap_kills": 500},
+    {"id": 6, "name": "IA Centrale", "tier": 4, "hp_base": 400000, "xp": 20000, "cr": 18000, "desc": "Noyau de conscience artificielle",
+     "bonus_rarete": 2.0, "bonus_cr": 2.0, "softcap_kills": 750},
+    {"id": 7, "name": "Vide Numérique", "tier": 4, "hp_base": 1500000, "xp": 75000, "cr": 65000, "desc": "L'infini digital — pas de limite",
+     "bonus_rarete": 2.5, "bonus_cr": 2.5, "softcap_kills": 0, "infinite": True},
 ]
 
-# 7 Raretés
-RARITIES = {
-    "JUNK": {"name": "Rebut", "color": "#556070", "weight": 40, "affix_count": 0, "stat_mult": 0.5},
-    "COMMON": {"name": "Commun", "color": "#9aaabb", "weight": 35, "affix_count": 1, "stat_mult": 1.0},
-    "UNCOMMON": {"name": "Peu commun", "color": "#4caf6e", "weight": 15, "affix_count": 2, "stat_mult": 1.3},
-    "RARE": {"name": "Rare", "color": "#3d8bff", "weight": 7, "affix_count": 3, "stat_mult": 1.7},
-    "EPIC": {"name": "Épique", "color": "#b44fff", "weight": 2, "affix_count": 4, "stat_mult": 2.5},
-    "LEGENDARY": {"name": "Légendaire", "color": "#ff9500", "weight": 0.8, "affix_count": 5, "stat_mult": 4.0},
-    "MYTHIC": {"name": "Mythique", "color": "#ff2d55", "weight": 0.2, "affix_count": 6, "stat_mult": 7.0},
+# Raretés
+RARETES = {
+    "REBUT": {"name": "Rebut", "color": "#556070", "poids": 45, "affixes": 0, "mult": 0.5, "tier_max": 3},
+    "COMMUN": {"name": "Commun", "color": "#9aaabb", "poids": 30, "affixes": 1, "mult": 1.0, "tier_max": 5},
+    "PEU_COMMUN": {"name": "Peu Commun", "color": "#4caf6e", "poids": 15, "affixes": 2, "mult": 1.4, "tier_max": 7},
+    "RARE": {"name": "Rare", "color": "#3d8bff", "poids": 7, "affixes": 3, "mult": 2.0, "tier_max": 9},
+    "EPIQUE": {"name": "Épique", "color": "#b44fff", "poids": 2.3, "affixes": 4, "mult": 3.0, "tier_max": 10},
+    "LEGENDAIRE": {"name": "Légendaire", "color": "#ff9500", "poids": 0.6, "affixes": 5, "mult": 5.0, "tier_max": 10},
+    "MYTHIQUE": {"name": "Mythique", "color": "#ff2d55", "poids": 0.1, "affixes": 6, "mult": 8.0, "tier_max": 10},
 }
 
-# 6 Types d'items
-ITEM_TYPES = {
-    "CORE": {"slot": "core", "name": "Noyau", "base_stat": "atk"},
-    "SHIELD": {"slot": "shield", "name": "Bouclier", "base_stat": "def"},
-    "NEURAL": {"slot": "neural", "name": "Interface", "base_stat": "spd"},
-    "CRYPTO": {"slot": "crypto", "name": "Chiffrement", "base_stat": "crit"},
-    "DAEMON": {"slot": "daemon", "name": "Daemon", "base_stat": "hp"},
-    "EXPLOIT": {"slot": "exploit", "name": "Exploit", "base_stat": "pen"},
-}
+# Préfixes d'items
+PREFIXES = ["Immortel", "Cataclysmique", "Monolithique", "Dévastateur", "Spectral", "Quantique", "Abyssal", 
+            "Terminal", "Omniscient", "Fantomatique", "Renforcé", "Guidé", "Aligné", "Brutal", "Ravageur",
+            "Citadelle", "Fortifié", "Précis", "Véloce", "Alerte", "Décadent", "Corrompu", "Pointu", "Gardé"]
 
-# Pool d'affixes (15 stats possibles)
-AFFIX_POOL = [
-    {"id": "atk", "name": "Puissance", "fmt": "%", "min": 2, "max": 25},
-    {"id": "def", "name": "Défense", "fmt": "%", "min": 2, "max": 25},
-    {"id": "spd", "name": "Vitesse ATK", "fmt": "%", "min": 1, "max": 15},
-    {"id": "crit", "name": "Chance Critique", "fmt": "%", "min": 1, "max": 12},
-    {"id": "crit_dmg", "name": "Dégâts Critiques", "fmt": "%", "min": 5, "max": 50},
-    {"id": "hp", "name": "PV Max", "fmt": "flat", "min": 10, "max": 200},
-    {"id": "regen", "name": "Régénération", "fmt": "flat", "min": 1, "max": 20},
-    {"id": "pen", "name": "Pénétration", "fmt": "%", "min": 1, "max": 15},
-    {"id": "xp_bonus", "name": "Bonus XP", "fmt": "%", "min": 2, "max": 20},
-    {"id": "cr_bonus", "name": "Bonus Crédits", "fmt": "%", "min": 2, "max": 20},
-    {"id": "evasion", "name": "Évasion", "fmt": "%", "min": 1, "max": 15},
-    {"id": "thorns", "name": "Épines", "fmt": "flat", "min": 2, "max": 40},
-    {"id": "barrier", "name": "Barrière", "fmt": "flat", "min": 5, "max": 100},
-    {"id": "lifesteal", "name": "Vol de vie", "fmt": "%", "min": 1, "max": 8},
-    {"id": "drop_rate", "name": "Taux de drop", "fmt": "%", "min": 1, "max": 10},
+SUFFIXES = ["de Vélocité", "de Létalité", "de Force", "de Corruption", "de Précision", "de Ciblage", 
+            "de Ponction", "d'Oblitération", "d'Infection", "de Non-Détection", "de Pointes", "de Barbes",
+            "du Titan", "de Pénétration", "de Santé", "du Vide", "de Singularité", "des Ombres"]
+
+# Pool d'affixes avec tiers (T1-T10)
+AFFIXES = [
+    {"id": "atk", "name": "Dégâts d'Attaque", "fmt": "%", "tiers": [2, 4, 6, 8, 11, 14, 18, 22, 27, 35]},
+    {"id": "def", "name": "Défense", "fmt": "%", "tiers": [2, 4, 6, 8, 11, 14, 18, 22, 27, 35]},
+    {"id": "hp", "name": "PV Max", "fmt": "flat", "tiers": [15, 30, 50, 80, 120, 170, 230, 300, 400, 550]},
+    {"id": "spd", "name": "Vitesse ATK", "fmt": "%", "tiers": [1, 2, 3, 5, 7, 9, 12, 15, 19, 25]},
+    {"id": "crit", "name": "Chance Critique", "fmt": "%", "tiers": [1, 2, 3, 4, 6, 8, 10, 13, 16, 20]},
+    {"id": "crit_dmg", "name": "Dégâts Critiques", "fmt": "%", "tiers": [5, 10, 16, 22, 30, 40, 52, 66, 82, 100]},
+    {"id": "pen", "name": "Pénétration Armure", "fmt": "%", "tiers": [1, 2, 3, 5, 7, 9, 12, 15, 19, 25]},
+    {"id": "evasion", "name": "Évasion", "fmt": "%", "tiers": [1, 2, 3, 4, 6, 8, 10, 13, 16, 20]},
+    {"id": "vol_vie", "name": "Vol de Vie", "fmt": "%", "tiers": [0.5, 1, 1.5, 2, 3, 4, 5, 6.5, 8, 10]},
+    {"id": "regen", "name": "Régénération", "fmt": "flat", "tiers": [1, 2, 4, 6, 9, 13, 18, 25, 35, 50]},
+    {"id": "barriere", "name": "Barrière", "fmt": "flat", "tiers": [5, 12, 22, 35, 55, 80, 115, 160, 220, 300]},
+    {"id": "epines", "name": "Épines", "fmt": "flat", "tiers": [2, 5, 10, 18, 30, 48, 72, 105, 150, 210]},
+    {"id": "bonus_xp", "name": "Bonus XP Global", "fmt": "%", "tiers": [1, 2, 4, 6, 9, 12, 16, 21, 27, 35]},
+    {"id": "bonus_cr", "name": "Bonus Crédits", "fmt": "%", "tiers": [1, 2, 4, 6, 9, 12, 16, 21, 27, 35]},
+    {"id": "taux_drop", "name": "Taux de Drop", "fmt": "%", "tiers": [0.5, 1, 1.5, 2.5, 4, 6, 8, 11, 15, 20]},
 ]
 
-# Préfixes/suffixes pour noms d'items
-PREFIXES = ["Corrompu", "Spectral", "Quantique", "Abyssal", "Fractal", "Nexus", "Vortex", "Cipher", "Ghost", "Phantom", "Viral", "Rogue", "Zero-Day", "Kernel", "Root"]
-SUFFIXES = ["d'Annihilation", "du Vide", "de Singularité", "des Ombres", "de Corruption", "du Nexus", "de Fulgurance", "de la Matrice", "du Protocole", "du Zéro Absolu", "de Rupture", "de Convergence"]
-
-# Noms d'ennemis
-ENEMY_PREFIXES = ["Corrompu", "Rogue", "Infecté", "Hostile", "Volatile", "Chiffré", "Ombre", "Fantôme", "Viral", "Malware"]
-ENEMY_NAMES = ["Bot", "Drone", "Sentinelle", "Gardien", "Veilleur", "Exécuteur", "Chasseur", "Faucheur", "Titan", "Suzerain"]
-
-# 4 Événements mondiaux (heures UTC)
-WORLD_EVENTS = [
-    {"id": "core_singularity", "name": "SINGULARITÉ DU NOYAU", "desc": "Le noyau IA se réveille — toutes les guildes attaquent ensemble !", "hours": [0, 12], "hp_base": 5000000, "rewards": {"cr": 500000, "grade": "MYTHIC"}},
-    {"id": "phantom_surge", "name": "VAGUE FANTÔME", "desc": "Une vague de daemons envahit le réseau — défendez les serveurs !", "hours": [6, 18], "hp_base": 2000000, "rewards": {"cr": 200000, "grade": "LEGENDARY"}},
-    {"id": "data_storm", "name": "TEMPÊTE DE DONNÉES", "desc": "Tempête de données — les joueurs s'entraident pour survivre !", "hours": [3, 15], "hp_base": 3000000, "rewards": {"cr": 350000, "grade": "LEGENDARY"}},
-    {"id": "ghost_protocol", "name": "PROTOCOLE FANTÔME", "desc": "Protocole fantôme activé — boss furtif, frappes massives !", "hours": [9, 21], "hp_base": 2500000, "rewards": {"cr": 300000, "grade": "EPIC"}},
-]
-
-# Skills passifs
-SKILLS = {
-    "mining": {"name": "Minage", "desc": "Génère des Data Shards passivement", "base_rate": 0.3},
-    "hacking": {"name": "Hacking", "desc": "Génère des Crypto Bits passivement", "base_rate": 0.25},
-    "trading": {"name": "Trading", "desc": "Génère des Net Packets passivement", "base_rate": 0.2},
+# Activités de ressources (comme CODE, COMPUTE, MINE, SNIFF)
+ACTIVITES = {
+    "codage": {"name": "Codage", "desc": "Écriture de snippets de code", "ressource": "snippets", "xp_mult": 1.0},
+    "calcul": {"name": "Calcul", "desc": "Traitement de cycles CPU", "ressource": "cycles", "xp_mult": 0.8},
+    "minage": {"name": "Minage", "desc": "Extraction de hashes crypto", "ressource": "hashes", "xp_mult": 0.6},
+    "sniff": {"name": "Sniff", "desc": "Capture de packets réseau", "ressource": "packets", "xp_mult": 0.4},
 }
 
-# ==================== FONCTIONS HELPER ====================
+# Boss événements
+EVENTS = [
+    {"id": "pare_feu_bancaire", "name": "PARE-FEU BANCAIRE", "desc": "Le firewall de la banque centrale s'est réveillé !", 
+     "hp_base": 5000000, "heures": [0, 12]},
+    {"id": "ia_hostile", "name": "IA HOSTILE", "desc": "Une intelligence artificielle corrompue attaque le réseau !", 
+     "hp_base": 3000000, "heures": [6, 18]},
+    {"id": "virus_quantique", "name": "VIRUS QUANTIQUE", "desc": "Un virus d'origine inconnue se propage !", 
+     "hp_base": 4000000, "heures": [3, 15]},
+    {"id": "sentinelle_nexus", "name": "SENTINELLE NEXUS", "desc": "La gardienne du Nexus central est activée !", 
+     "hp_base": 6000000, "heures": [9, 21]},
+]
+
+ENEMY_NAMES = ["Bot", "Drone", "Sentinelle", "Gardien", "Agent", "Exécuteur", "Chasseur", "Faucheur", "Titan", "Suzerain"]
+ENEMY_PREFIXES = ["Volatile", "Chiffré", "Blindé", "Explosif", "Silencieux", "Fortifié", "Miroir", "Traqué", "Rogue", "Corrompu"]
+
+# ==================== HELPERS ====================
 
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
@@ -160,10 +151,6 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(user_id: str, email: str) -> str:
     payload = {"sub": user_id, "email": email, "exp": datetime.now(timezone.utc) + timedelta(hours=24), "type": "access"}
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
-def create_refresh_token(user_id: str) -> str:
-    payload = {"sub": user_id, "exp": datetime.now(timezone.utc) + timedelta(days=7), "type": "refresh"}
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 async def get_current_user(request: Request) -> dict:
@@ -176,8 +163,6 @@ async def get_current_user(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Non connecté")
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") != "access":
-            raise HTTPException(status_code=401, detail="Token invalide")
         user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
         if not user:
             raise HTTPException(status_code=401, detail="Utilisateur non trouvé")
@@ -187,149 +172,132 @@ async def get_current_user(request: Request) -> dict:
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Token invalide")
 
-def calculate_xp_for_level(level: int) -> int:
-    """XP nécessaire pour le prochain niveau"""
-    return int(1000 * (level ** 1.4))
+def xp_pour_niveau(niveau: int) -> int:
+    return int(1000 * (niveau ** 1.35))
 
-def generate_item(player_level: int, zone_id: int = 0, boss_drop: bool = False, event_drop: bool = False, forced_rarity: str = None) -> dict:
-    """Génère un item aléatoire avec stats et affixes"""
-    # Déterminer la rareté
-    if forced_rarity and forced_rarity in RARITIES:
-        rarity_key = forced_rarity
-    else:
-        roll = random.random() * 100
-        if boss_drop:
-            roll = roll * 0.4
-        if event_drop:
-            roll = roll * 0.2
-        
-        cumulative = 0
-        rarity_key = "COMMON"
-        for key, rarity in RARITIES.items():
-            cumulative += rarity["weight"]
-            if roll <= cumulative:
-                rarity_key = key
-                break
+def generer_item(niveau_joueur: int, zone_id: int = 0, boss: bool = False, event: bool = False) -> dict:
+    """Génère un item avec le système de tiers comme Idle Hacking"""
+    # Rareté
+    roll = random.random() * 100
+    if boss: roll *= 0.3
+    if event: roll *= 0.15
     
-    rarity = RARITIES[rarity_key]
-    item_type_key = random.choice(list(ITEM_TYPES.keys()))
-    item_type = ITEM_TYPES[item_type_key]
+    cumul = 0
+    rarete_key = "COMMUN"
+    for key, r in RARETES.items():
+        cumul += r["poids"]
+        if roll <= cumul:
+            rarete_key = key
+            break
     
-    # Niveau d'item
-    ilvl = max(1, player_level + random.randint(-5, 15) + zone_id * 2)
-    scale = max(0.3, min(5.0, ilvl / 30.0))
+    rarete = RARETES[rarete_key]
+    slot_key = random.choice(list(SLOTS.keys()))
+    slot = SLOTS[slot_key]
     
-    # Stat de base
-    base_stat_value = round(3 + ilvl * 0.8 * scale * rarity["stat_mult"], 1)
+    # Niveau item (ratio similaire à Idle Hacking)
+    zone = ZONES[min(zone_id, len(ZONES)-1)]
+    base_ilvl = niveau_joueur + zone_id * 5
+    ilvl = max(1, base_ilvl + random.randint(-10, 30))
+    ratio = round(1.0 + random.random() * 0.5, 2)
+    niveau_requis = max(1, int(ilvl * 0.8))
+    stabilite = random.randint(0, 30)
     
-    # Affixes
-    affix_count = rarity["affix_count"]
-    if boss_drop:
-        affix_count = min(len(AFFIX_POOL), affix_count + 1)
-    if event_drop:
-        affix_count = min(len(AFFIX_POOL), affix_count + 2)
+    # Stat implicite
+    stat_base_id = slot["stat_base"]
+    affix_data = next((a for a in AFFIXES if a["id"] == stat_base_id), AFFIXES[0])
+    tier_implicite = min(rarete["tier_max"], max(1, int(ilvl / 80) + random.randint(1, 3)))
+    valeur_implicite = affix_data["tiers"][min(tier_implicite-1, 9)] * rarete["mult"]
     
-    affix_pool = AFFIX_POOL.copy()
-    random.shuffle(affix_pool)
+    # Affixes avec tiers
     affixes = []
-    for i in range(affix_count):
-        if i < len(affix_pool):
-            affix = affix_pool[i]
-            base = affix["min"] + (affix["max"] - affix["min"]) * scale * (random.randint(50, 100) / 100)
-            affixes.append({
-                "id": affix["id"],
-                "name": affix["name"],
-                "value": round(base * rarity["stat_mult"], 1),
-                "fmt": affix["fmt"]
-            })
+    pool = AFFIXES.copy()
+    random.shuffle(pool)
+    for i in range(rarete["affixes"]):
+        if i >= len(pool): break
+        af = pool[i]
+        tier = min(rarete["tier_max"], max(1, int(ilvl / 100) + random.randint(1, 4)))
+        val = af["tiers"][min(tier-1, 9)] * (0.8 + random.random() * 0.4)
+        affixes.append({
+            "id": af["id"],
+            "name": af["name"],
+            "tier": tier,
+            "valeur": round(val, 2),
+            "fmt": af["fmt"]
+        })
     
-    # Nom unique
+    # Nom
     prefix = random.choice(PREFIXES)
     suffix = random.choice(SUFFIXES)
-    rarity_prefix = "★ " if rarity_key == "MYTHIC" else ("✦✦✦ " if rarity_key == "LEGENDARY" else ("✦✦ " if rarity_key == "EPIC" else ("✦ " if rarity_key == "RARE" else "")))
-    name = f"{rarity_prefix}{prefix} {item_type['name']} {suffix}"
+    nom = f"{prefix} {slot['name']} {suffix}"
     
     return {
         "id": secrets.token_hex(8),
-        "name": name,
-        "type": item_type_key,
-        "slot": item_type["slot"],
-        "rarity": rarity_key,
+        "nom": nom,
+        "slot": slot_key,
+        "slot_nom": slot["name"],
+        "slot_icon": slot["icon"],
+        "rarete": rarete_key,
+        "rarete_nom": rarete["name"],
+        "rarete_color": rarete["color"],
         "ilvl": ilvl,
-        "req_level": max(1, ilvl - 10),
-        "base_stat": item_type["base_stat"],
-        "base_value": base_stat_value,
+        "ratio": ratio,
+        "niveau_requis": niveau_requis,
+        "stabilite": stabilite,
+        "stat_implicite": {
+            "id": stat_base_id,
+            "name": affix_data["name"],
+            "valeur": round(valeur_implicite, 2),
+            "fmt": affix_data["fmt"]
+        },
         "affixes": affixes,
-        "boss_drop": boss_drop,
-        "event_drop": event_drop,
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "boss_drop": boss,
+        "event_drop": event,
+        "cree_le": datetime.now(timezone.utc).isoformat()
     }
 
-def calculate_player_stats(player: dict) -> dict:
-    """Calcule les stats totales du joueur"""
-    class_data = CLASSES.get(player.get("class", "BREACHER"), CLASSES["BREACHER"])
-    base_stats = class_data["stats"].copy()
+def calculer_stats(joueur: dict) -> dict:
+    classe = CLASSES.get(joueur.get("classe", "BRISEUR"), CLASSES["BRISEUR"])
+    stats = classe["stats"].copy()
     
-    # Scaling par niveau
-    level = player.get("level", 1)
-    prestige = player.get("prestige", 0)
-    prestige_mult = 1 + prestige * 0.1
+    niveau = joueur.get("niveau", 1)
+    prestige = joueur.get("prestige", 0)
+    mult_prestige = 1 + prestige * 0.15
     
-    base_stats["atk"] = (base_stats.get("atk", 10) + level * 1.5) * prestige_mult
-    base_stats["def"] = (base_stats.get("def", 5) + level * 0.8) * prestige_mult
-    base_stats["hp"] = (base_stats.get("hp", 200) + level * 20) * prestige_mult
-    base_stats["hp_max"] = base_stats["hp"]
+    stats["atk"] = (stats.get("atk", 10) + niveau * 2) * mult_prestige
+    stats["def"] = (stats.get("def", 5) + niveau * 1) * mult_prestige
+    stats["hp"] = (stats.get("hp", 200) + niveau * 25) * mult_prestige
+    stats["hp_max"] = stats["hp"]
     
-    # Stats par défaut
-    for stat in ["spd", "crit", "crit_dmg", "evasion", "lifesteal", "thorns", "regen", "drop_rate", "xp_bonus", "cr_bonus", "pen", "barrier"]:
-        if stat not in base_stats:
-            base_stats[stat] = 0
+    for s in ["spd", "crit", "crit_dmg", "evasion", "vol_vie", "epines", "regen", "taux_drop", "bonus_xp", "bonus_cr", "pen", "barriere"]:
+        if s not in stats: stats[s] = 0
     
-    # Bonus équipement
-    equipment = player.get("equipment", {})
-    for slot, item in equipment.items():
+    # Équipement
+    for slot, item in joueur.get("equipement", {}).items():
         if item:
-            # Stat implicite
-            if item["base_stat"] in base_stats:
-                base_stats[item["base_stat"]] += item["base_value"]
-            # Affixes
-            for affix in item.get("affixes", []):
-                stat_id = affix["id"]
-                if stat_id in base_stats:
-                    base_stats[stat_id] += affix["value"]
+            imp = item.get("stat_implicite", {})
+            if imp.get("id") in stats:
+                stats[imp["id"]] += imp.get("valeur", 0)
+            for af in item.get("affixes", []):
+                if af["id"] in stats:
+                    stats[af["id"]] += af["valeur"]
     
-    # Arrondir les stats
-    for key in base_stats:
-        if isinstance(base_stats[key], float):
-            base_stats[key] = round(base_stats[key], 1)
+    for k in stats:
+        if isinstance(stats[k], float):
+            stats[k] = round(stats[k], 2)
     
-    return base_stats
+    return stats
 
-def generate_enemy(zone_id: int, player_level: int, is_boss: bool = False) -> dict:
-    """Génère un ennemi pour le combat"""
-    zone = ZONES[min(zone_id, len(ZONES) - 1)]
-    prefix = random.choice(ENEMY_PREFIXES)
-    name = random.choice(ENEMY_NAMES)
-    
-    hp_scale = 1 + (player_level - 1) * 0.15 + zone_id * 0.5
-    
-    if is_boss:
-        hp = int(zone["hp_base"] * hp_scale * 10)
-        return {
-            "name": f"⚠ BOSS — {prefix} {name}",
-            "hp": hp,
-            "max_hp": hp,
-            "atk": int(10 + zone_id * 5 + player_level * 2),
-            "is_boss": True
-        }
-    
-    hp = int(zone["hp_base"] * hp_scale)
+def generer_ennemi(zone_id: int, niveau: int, boss: bool = False) -> dict:
+    zone = ZONES[min(zone_id, len(ZONES)-1)]
+    nom = f"{random.choice(ENEMY_PREFIXES)} {random.choice(ENEMY_NAMES)}"
+    scale = 1 + (niveau - 1) * 0.12 + zone_id * 0.4
+    hp = int(zone["hp_base"] * scale * (15 if boss else 1))
     return {
-        "name": f"{prefix} {name}",
+        "nom": f"⚠ BOSS — {nom}" if boss else nom,
         "hp": hp,
-        "max_hp": hp,
-        "atk": int(5 + zone_id * 3 + player_level),
-        "is_boss": False
+        "hp_max": hp,
+        "atk": int(8 + zone_id * 4 + niveau * 1.5) * (3 if boss else 1),
+        "boss": boss
     }
 
 # ==================== PYDANTIC MODELS ====================
@@ -344,760 +312,461 @@ class LoginInput(BaseModel):
     password: str
 
 class CreateCharacterInput(BaseModel):
-    player_class: str
+    classe: str
 
-class EquipItemInput(BaseModel):
+class EquipInput(BaseModel):
     item_id: str
 
-class GuildCreateInput(BaseModel):
-    name: str
-    description: Optional[str] = ""
-
-class GuildJoinInput(BaseModel):
-    guild_id: str
-
-class CombatSyncInput(BaseModel):
+class SyncCombatInput(BaseModel):
     kills: int = 0
     damage: int = 0
-    is_boss: bool = False
+    boss: bool = False
     streak: int = 0
 
-class EventAttackInput(BaseModel):
+class AttaqueEventInput(BaseModel):
     event_id: str
     damage: int
 
-# ==================== APP SETUP ====================
+class GuildInput(BaseModel):
+    nom: str
+    description: Optional[str] = ""
+
+# ==================== APP ====================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await db.users.create_index("email", unique=True)
-    await db.players.create_index("user_id", unique=True)
-    await db.guilds.create_index("name", unique=True)
-    await db.world_events.create_index("event_id")
-    logger.info("Index de base de données créés")
+    await db.joueurs.create_index("user_id", unique=True)
+    await db.guildes.create_index("nom", unique=True)
+    logger.info("Index créés")
     yield
     client.close()
 
 app = FastAPI(lifespan=lifespan)
-api_router = APIRouter(prefix="/api")
+api = APIRouter(prefix="/api")
 
-# ==================== ROUTES AUTH ====================
+# ==================== AUTH ====================
 
-@api_router.post("/auth/register")
-async def register(input: RegisterInput, response: Response):
-    email = input.email.lower()
-    existing = await db.users.find_one({"email": email})
-    if existing:
-        raise HTTPException(status_code=400, detail="Email déjà enregistré")
+@api.post("/auth/register")
+async def register(inp: RegisterInput, response: Response):
+    email = inp.email.lower()
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(400, "Email déjà enregistré")
     
-    user_doc = {
-        "email": email,
-        "username": input.username,
-        "password_hash": hash_password(input.password),
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    result = await db.users.insert_one(user_doc)
-    user_id = str(result.inserted_id)
-    
-    access_token = create_access_token(user_id, email)
-    refresh_token = create_refresh_token(user_id)
-    
-    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=86400, path="/")
-    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
-    
-    return {"id": user_id, "email": email, "username": input.username}
+    result = await db.users.insert_one({
+        "email": email, "username": inp.username,
+        "password_hash": hash_password(inp.password),
+        "cree_le": datetime.now(timezone.utc).isoformat()
+    })
+    uid = str(result.inserted_id)
+    token = create_access_token(uid, email)
+    response.set_cookie("access_token", token, httponly=True, samesite="lax", max_age=86400, path="/")
+    return {"id": uid, "email": email, "username": inp.username}
 
-@api_router.post("/auth/login")
-async def login(input: LoginInput, response: Response):
-    email = input.email.lower()
+@api.post("/auth/login")
+async def login(inp: LoginInput, response: Response):
+    email = inp.email.lower()
     user = await db.users.find_one({"email": email})
-    if not user or not verify_password(input.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+    if not user or not verify_password(inp.password, user["password_hash"]):
+        raise HTTPException(401, "Email ou mot de passe incorrect")
     
-    user_id = str(user["_id"])
-    access_token = create_access_token(user_id, email)
-    refresh_token = create_refresh_token(user_id)
-    
-    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=86400, path="/")
-    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
-    
-    return {"id": user_id, "email": email, "username": user.get("username", "")}
+    uid = str(user["_id"])
+    token = create_access_token(uid, email)
+    response.set_cookie("access_token", token, httponly=True, samesite="lax", max_age=86400, path="/")
+    return {"id": uid, "email": email, "username": user.get("username", "")}
 
-@api_router.post("/auth/logout")
+@api.post("/auth/logout")
 async def logout(response: Response):
     response.delete_cookie("access_token", path="/")
-    response.delete_cookie("refresh_token", path="/")
     return {"ok": True}
 
-@api_router.get("/auth/me")
-async def get_me(user: dict = Depends(get_current_user)):
+@api.get("/auth/me")
+async def me(user: dict = Depends(get_current_user)):
     return {"id": user["_id"], "email": user["email"], "username": user.get("username", "")}
 
-# ==================== ROUTES JOUEUR ====================
+# ==================== JOUEUR ====================
 
-@api_router.get("/player")
-async def get_player(user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]}, {"_id": 0})
-    if not player:
-        return {"exists": False}
-    player["stats"] = calculate_player_stats(player)
-    return {"exists": True, "player": player}
+@api.get("/joueur")
+async def get_joueur(user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]}, {"_id": 0})
+    if not j:
+        return {"existe": False}
+    j["stats"] = calculer_stats(j)
+    return {"existe": True, "joueur": j}
 
-@api_router.post("/player/create")
-async def create_player(input: CreateCharacterInput, user: dict = Depends(get_current_user)):
-    existing = await db.players.find_one({"user_id": user["_id"]})
-    if existing:
-        raise HTTPException(status_code=400, detail="Personnage déjà existant")
+@api.post("/joueur/creer")
+async def creer_joueur(inp: CreateCharacterInput, user: dict = Depends(get_current_user)):
+    if await db.joueurs.find_one({"user_id": user["_id"]}):
+        raise HTTPException(400, "Personnage existant")
+    if inp.classe not in CLASSES:
+        raise HTTPException(400, "Classe invalide")
     
-    if input.player_class not in CLASSES:
-        raise HTTPException(status_code=400, detail="Classe invalide")
-    
-    player_doc = {
+    doc = {
         "user_id": user["_id"],
-        "username": user.get("username", "Opérateur"),
-        "class": input.player_class,
-        "level": 1,
+        "pseudo": user.get("username", "Opérateur"),
+        "classe": inp.classe,
+        "niveau": 1,
         "xp": 0,
-        "xp_to_next": calculate_xp_for_level(2),
+        "xp_prochain": xp_pour_niveau(2),
         "prestige": 0,
-        "credits": 500,
-        "gems": 10,
-        "current_zone": 0,
+        "credits": 1000,
+        "chips": 0,
+        "hackcoin": 0,
+        "zone_actuelle": 0,
         "kills": 0,
         "boss_kills": 0,
-        "total_damage": 0,
+        "damage_total": 0,
         "streak": 0,
-        "kills_to_boss": 30,
-        "kills_since_boss": 0,
-        "inventory": [],
-        "equipment": {
-            "core": None, "shield": None, "neural": None,
-            "crypto": None, "daemon": None, "exploit": None
-        },
-        "skills": {
-            "mining": {"level": 1, "xp": 0, "xp_next": 100},
-            "hacking": {"level": 1, "xp": 0, "xp_next": 100},
-            "trading": {"level": 1, "xp": 0, "xp_next": 100},
-        },
-        "resources": {
-            "data_shards": 0,
-            "crypto_bits": 0,
-            "net_packets": 0,
-        },
-        "talent_pts": 0,
-        "guild_id": None,
-        "last_tick": datetime.now(timezone.utc).isoformat(),
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "inventaire": [],
+        "equipement": {slot: None for slot in SLOTS.keys()},
+        "ressources": {"snippets": 0, "cycles": 0, "hashes": 0, "packets": 0},
+        "activites": {k: {"niveau": 1, "xp": 0, "xp_prochain": 100, "active": False} for k in ACTIVITES.keys()},
+        "guilde_id": None,
+        "derniere_synchro": datetime.now(timezone.utc).isoformat(),
+        "cree_le": datetime.now(timezone.utc).isoformat()
     }
-    await db.players.insert_one(player_doc)
+    await db.joueurs.insert_one(doc)
     
     # Item de départ
-    starting_item = generate_item(1, 0)
-    await db.players.update_one({"user_id": user["_id"]}, {"$push": {"inventory": starting_item}})
-    player_doc["inventory"] = [starting_item]
-    player_doc["stats"] = calculate_player_stats(player_doc)
-    
-    return {"ok": True, "player": {k: v for k, v in player_doc.items() if k != "_id"}}
+    item = generer_item(1, 0)
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$push": {"inventaire": item}})
+    doc["inventaire"] = [item]
+    doc["stats"] = calculer_stats(doc)
+    return {"ok": True, "joueur": {k: v for k, v in doc.items() if k != "_id"}}
 
-@api_router.post("/player/combat-sync")
-async def combat_sync(input: CombatSyncInput, user: dict = Depends(get_current_user)):
-    """Synchronise le combat côté client avec le serveur"""
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/joueur/sync-combat")
+async def sync_combat(inp: SyncCombatInput, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
     
-    stats = calculate_player_stats(player)
-    zone = ZONES[min(player["current_zone"], len(ZONES) - 1)]
+    stats = calculer_stats(j)
+    zone = ZONES[min(j["zone_actuelle"], len(ZONES)-1)]
     
-    kills = min(input.kills, 5000)
-    dmg = min(input.damage, 999999999)
+    kills = min(inp.kills, 10000)
+    dmg = min(inp.damage, 9999999999)
     
-    # Calcul des gains
-    xp_mult = 1 + stats.get("xp_bonus", 0) / 100
-    cr_mult = 1 + stats.get("cr_bonus", 0) / 100
-    boss_mult = 10 if input.is_boss else 1
+    mult_xp = 1 + stats.get("bonus_xp", 0) / 100
+    mult_cr = 1 + stats.get("bonus_cr", 0) / 100
+    mult_boss = 15 if inp.boss else 1
     
-    xp_gain = int(zone["xp"] * max(1, kills) * xp_mult * boss_mult)
-    cr_gain = int(zone["cr"] * max(1, kills) * cr_mult * boss_mult)
+    xp_gain = int(zone["xp"] * max(1, kills) * mult_xp * mult_boss)
+    cr_gain = int(zone["cr"] * max(1, kills) * mult_cr * mult_boss)
     
     # Level up
-    new_xp = player["xp"] + xp_gain
-    new_level = player["level"]
-    xp_to_next = player["xp_to_next"]
+    new_xp = j["xp"] + xp_gain
+    new_niveau = j["niveau"]
+    xp_next = j["xp_prochain"]
     leveled = False
     
-    while new_xp >= xp_to_next:
-        new_xp -= xp_to_next
-        new_level += 1
-        xp_to_next = calculate_xp_for_level(new_level + 1)
+    while new_xp >= xp_next:
+        new_xp -= xp_next
+        new_niveau += 1
+        xp_next = xp_pour_niveau(new_niveau + 1)
         leveled = True
-        if new_level % 5 == 0:
-            await db.players.update_one({"user_id": user["_id"]}, {"$inc": {"talent_pts": 1}})
     
     # Drops
     drops = []
-    drop_chance = 8 + stats.get("drop_rate", 0)
-    attempts = kills + (1 if input.is_boss else 0)
-    for i in range(min(attempts, 50)):
-        if len(player.get("inventory", [])) >= 200:
-            break
-        if random.randint(0, 999) < drop_chance * 10:
-            item = generate_item(player["level"], player["current_zone"], input.is_boss)
-            drops.append(item)
-            if len(drops) >= 6:
-                break
+    chance = 6 + stats.get("taux_drop", 0)
+    chance *= zone.get("bonus_rarete", 1.0)
+    for _ in range(min(kills + (1 if inp.boss else 0), 100)):
+        if len(j.get("inventaire", [])) >= 100: break
+        if random.randint(0, 999) < chance * 10:
+            drops.append(generer_item(j["niveau"], j["zone_actuelle"], inp.boss))
+            if len(drops) >= 8: break
     
-    # Mise à jour
-    update_data = {
-        "$set": {
-            "xp": new_xp,
-            "level": new_level,
-            "xp_to_next": xp_to_next,
-            "streak": max(input.streak, player.get("streak", 0)),
-            "last_tick": datetime.now(timezone.utc).isoformat()
-        },
-        "$inc": {
-            "kills": kills,
-            "total_damage": dmg,
-            "credits": cr_gain,
-            "kills_since_boss": kills
-        }
+    update = {
+        "$set": {"xp": new_xp, "niveau": new_niveau, "xp_prochain": xp_next, 
+                 "streak": max(inp.streak, j.get("streak", 0)),
+                 "derniere_synchro": datetime.now(timezone.utc).isoformat()},
+        "$inc": {"kills": kills, "damage_total": dmg, "credits": cr_gain, "chips": kills // 10}
     }
-    
-    if input.is_boss:
-        update_data["$inc"]["boss_kills"] = 1
-    
+    if inp.boss:
+        update["$inc"]["boss_kills"] = 1
     if drops:
-        update_data["$push"] = {"inventory": {"$each": drops}}
+        update["$push"] = {"inventaire": {"$each": drops}}
     
-    await db.players.update_one({"user_id": user["_id"]}, update_data)
+    await db.joueurs.update_one({"user_id": user["_id"]}, update)
     
-    # Contrib guilde
-    if player.get("guild_id"):
-        await db.guilds.update_one(
-            {"id": player["guild_id"]},
-            {"$inc": {"total_damage": dmg, "total_kills": kills}}
-        )
+    if j.get("guilde_id"):
+        await db.guildes.update_one({"id": j["guilde_id"]}, {"$inc": {"damage_total": dmg, "kills_total": kills}})
     
-    return {
-        "ok": True,
-        "xp_gain": xp_gain,
-        "cr_gain": cr_gain,
-        "leveled": new_level if leveled else False,
-        "drops": drops
-    }
+    return {"ok": True, "xp_gain": xp_gain, "cr_gain": cr_gain, "niveau_up": new_niveau if leveled else None, "drops": drops}
 
-@api_router.post("/player/change-zone")
-async def change_zone(zone_id: int, user: dict = Depends(get_current_user)):
+@api.post("/joueur/changer-zone")
+async def changer_zone(zone_id: int, user: dict = Depends(get_current_user)):
     if zone_id < 0 or zone_id >= len(ZONES):
-        raise HTTPException(status_code=400, detail="Zone invalide")
-    
-    await db.players.update_one(
-        {"user_id": user["_id"]},
-        {"$set": {"current_zone": zone_id, "streak": 0, "kills_since_boss": 0}}
-    )
+        raise HTTPException(400, "Zone invalide")
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"zone_actuelle": zone_id, "streak": 0}})
     return {"ok": True, "zone": ZONES[zone_id]}
 
-@api_router.post("/player/equip")
-async def equip_item(input: EquipItemInput, user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/joueur/equiper")
+async def equiper(inp: EquipInput, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
     
-    # Trouver l'item
-    item = None
-    for inv_item in player.get("inventory", []):
-        if inv_item["id"] == input.item_id:
-            item = inv_item
-            break
-    
+    item = next((i for i in j.get("inventaire", []) if i["id"] == inp.item_id), None)
     if not item:
-        raise HTTPException(status_code=404, detail="Item non trouvé")
-    
-    # Vérifier niveau requis
-    if item.get("req_level", 1) > player["level"]:
-        raise HTTPException(status_code=400, detail="Niveau insuffisant")
+        raise HTTPException(404, "Item non trouvé")
+    if item.get("niveau_requis", 1) > j["niveau"]:
+        raise HTTPException(400, f"Niveau {item['niveau_requis']} requis")
     
     slot = item["slot"]
+    ancien = j["equipement"].get(slot)
+    new_inv = [i for i in j["inventaire"] if i["id"] != inp.item_id]
+    if ancien:
+        new_inv.append(ancien)
     
-    # Déséquiper l'ancien
-    current_equipped = player["equipment"].get(slot)
-    new_inventory = [i for i in player["inventory"] if i["id"] != input.item_id]
-    if current_equipped:
-        new_inventory.append(current_equipped)
+    new_equip = j["equipement"].copy()
+    new_equip[slot] = item
     
-    # Équiper le nouveau
-    new_equipment = player["equipment"].copy()
-    new_equipment[slot] = item
-    
-    await db.players.update_one(
-        {"user_id": user["_id"]},
-        {"$set": {"equipment": new_equipment, "inventory": new_inventory}}
-    )
-    
-    return {"ok": True, "equipment": new_equipment, "inventory": new_inventory}
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"equipement": new_equip, "inventaire": new_inv}})
+    return {"ok": True, "equipement": new_equip, "inventaire": new_inv}
 
-@api_router.post("/player/unequip")
-async def unequip_item(slot: str, user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/joueur/desequiper")
+async def desequiper(slot: str, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
     
-    current_equipped = player["equipment"].get(slot)
-    if not current_equipped:
-        raise HTTPException(status_code=400, detail="Aucun item équipé")
+    item = j["equipement"].get(slot)
+    if not item:
+        raise HTTPException(400, "Slot vide")
+    if len(j.get("inventaire", [])) >= 100:
+        raise HTTPException(400, "Inventaire plein")
     
-    if len(player.get("inventory", [])) >= 200:
-        raise HTTPException(status_code=400, detail="Inventaire plein")
+    new_equip = j["equipement"].copy()
+    new_equip[slot] = None
+    new_inv = j["inventaire"] + [item]
     
-    new_equipment = player["equipment"].copy()
-    new_equipment[slot] = None
-    new_inventory = player["inventory"] + [current_equipped]
-    
-    await db.players.update_one(
-        {"user_id": user["_id"]},
-        {"$set": {"equipment": new_equipment, "inventory": new_inventory}}
-    )
-    
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"equipement": new_equip, "inventaire": new_inv}})
     return {"ok": True}
 
-@api_router.post("/player/salvage")
-async def salvage_item(item_id: str, user: dict = Depends(get_current_user)):
-    """Recycler un item pour crédits et ressources"""
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/joueur/decompiler")
+async def decompiler(item_id: str, user: dict = Depends(get_current_user)):
+    """Recycler un item (comme DECOMPILE dans Idle Hacking)"""
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
     
-    item = None
-    for inv_item in player.get("inventory", []):
-        if inv_item["id"] == item_id:
-            item = inv_item
-            break
-    
+    item = next((i for i in j.get("inventaire", []) if i["id"] == item_id), None)
     if not item:
-        raise HTTPException(status_code=404, detail="Item non trouvé")
+        raise HTTPException(404, "Item non trouvé")
     
-    gain_map = {"JUNK": 0, "COMMON": 1, "UNCOMMON": 3, "RARE": 10, "EPIC": 35, "LEGENDARY": 120, "MYTHIC": 500}
-    gain = gain_map.get(item["rarity"], 0)
+    gains = {"REBUT": 5, "COMMUN": 15, "PEU_COMMUN": 50, "RARE": 200, "EPIQUE": 800, "LEGENDAIRE": 3500, "MYTHIQUE": 15000}
+    cr = gains.get(item["rarete"], 10) * max(1, item["ilvl"] // 10)
+    chips = gains.get(item["rarete"], 1) // 5
     
-    cr_gain = gain * 100
-    shard_gain = gain
-    
-    new_inventory = [i for i in player["inventory"] if i["id"] != item_id]
-    await db.players.update_one(
-        {"user_id": user["_id"]},
-        {
-            "$set": {"inventory": new_inventory},
-            "$inc": {"credits": cr_gain, "resources.data_shards": shard_gain}
-        }
-    )
-    
-    return {"ok": True, "cr_gain": cr_gain, "shard_gain": shard_gain}
+    new_inv = [i for i in j["inventaire"] if i["id"] != item_id]
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"inventaire": new_inv}, "$inc": {"credits": cr, "chips": chips}})
+    return {"ok": True, "credits": cr, "chips": chips}
 
-@api_router.post("/player/salvage-bulk")
-async def salvage_bulk(rarity: str, user: dict = Depends(get_current_user)):
-    """Recycler tous les items d'une rareté"""
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/joueur/decompiler-masse")
+async def decompiler_masse(rarete: str, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
     
-    gain_map = {"JUNK": 0, "COMMON": 1, "UNCOMMON": 3, "RARE": 10, "EPIC": 35, "LEGENDARY": 120, "MYTHIC": 500}
-    
+    gains = {"REBUT": 5, "COMMUN": 15, "PEU_COMMUN": 50, "RARE": 200, "EPIQUE": 800, "LEGENDAIRE": 3500, "MYTHIQUE": 15000}
     total_cr = 0
-    total_shards = 0
+    total_chips = 0
     count = 0
-    new_inventory = []
+    new_inv = []
     
-    for item in player.get("inventory", []):
-        if item["rarity"] == rarity:
-            g = gain_map.get(item["rarity"], 0)
-            total_cr += g * 100
-            total_shards += g
+    for item in j.get("inventaire", []):
+        if item["rarete"] == rarete:
+            cr = gains.get(item["rarete"], 10) * max(1, item["ilvl"] // 10)
+            total_cr += cr
+            total_chips += gains.get(item["rarete"], 1) // 5
             count += 1
         else:
-            new_inventory.append(item)
+            new_inv.append(item)
     
-    await db.players.update_one(
-        {"user_id": user["_id"]},
-        {
-            "$set": {"inventory": new_inventory},
-            "$inc": {"credits": total_cr, "resources.data_shards": total_shards}
-        }
-    )
-    
-    return {"ok": True, "salvaged": count, "cr_gain": total_cr, "shard_gain": total_shards}
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"inventaire": new_inv}, "$inc": {"credits": total_cr, "chips": total_chips}})
+    return {"ok": True, "decompiles": count, "credits": total_cr, "chips": total_chips}
 
-@api_router.post("/player/prestige")
-async def prestige(user: dict = Depends(get_current_user)):
-    """Système de prestige - remet à niveau 1 avec bonus permanents"""
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
-    
-    if player["level"] < 100:
-        raise HTTPException(status_code=400, detail="Niveau 100 requis pour le prestige")
-    
-    new_prestige = player.get("prestige", 0) + 1
-    gems_reward = 50 + new_prestige * 25
-    
-    await db.players.update_one(
-        {"user_id": user["_id"]},
-        {
-            "$set": {
-                "level": 1,
-                "xp": 0,
-                "xp_to_next": calculate_xp_for_level(2),
-                "prestige": new_prestige,
-                "kills": 0,
-                "streak": 0,
-                "current_zone": 0
-            },
-            "$inc": {"gems": gems_reward}
-        }
-    )
-    
-    return {"ok": True, "prestige": new_prestige, "gems_reward": gems_reward}
+# ==================== GUILDES ====================
 
-# ==================== ROUTES GUILDE ====================
+@api.get("/guildes")
+async def get_guildes():
+    guildes = await db.guildes.find({}, {"_id": 0}).sort("niveau", -1).limit(30).to_list(30)
+    for g in guildes:
+        g["nb_membres"] = len(g.get("membres", []))
+    return {"guildes": guildes}
 
-@api_router.get("/guilds")
-async def get_guilds():
-    guilds = await db.guilds.find({}, {"_id": 0}).sort("level", -1).limit(30).to_list(30)
-    for g in guilds:
-        g["member_count"] = len(g.get("members", []))
-    return {"guilds": guilds}
-
-@api_router.post("/guild/create")
-async def create_guild(input: GuildCreateInput, user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/guilde/creer")
+async def creer_guilde(inp: GuildInput, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
+    if j.get("guilde_id"):
+        raise HTTPException(400, "Déjà dans un syndicat")
+    if await db.guildes.find_one({"nom": inp.nom}):
+        raise HTTPException(400, "Nom déjà utilisé")
     
-    if player.get("guild_id"):
-        raise HTTPException(status_code=400, detail="Déjà dans une guilde")
-    
-    if len(input.name) < 3 or len(input.name) > 30:
-        raise HTTPException(status_code=400, detail="Nom: 3-30 caractères")
-    
-    existing = await db.guilds.find_one({"name": input.name})
-    if existing:
-        raise HTTPException(status_code=400, detail="Nom déjà utilisé")
-    
-    guild_id = secrets.token_hex(8)
-    guild_doc = {
-        "id": guild_id,
-        "name": input.name,
-        "tag": input.name[:4].upper(),
-        "description": input.description,
-        "leader_id": user["_id"],
-        "leader_name": player["username"],
-        "members": [{
-            "user_id": user["_id"],
-            "username": player["username"],
-            "role": "leader",
-            "joined_at": datetime.now(timezone.utc).isoformat()
-        }],
-        "officers": [user["_id"]],
-        "max_members": 25,
-        "level": 1,
-        "xp": 0,
-        "xp_next": 5000,
-        "total_damage": 0,
-        "total_kills": 0,
-        "boss_kills": 0,
-        "event_wins": 0,
-        "log": [{"ts": datetime.now(timezone.utc).isoformat(), "msg": f"🏛 Guilde fondée par {player['username']}"}],
-        "created_at": datetime.now(timezone.utc).isoformat()
+    gid = secrets.token_hex(8)
+    doc = {
+        "id": gid, "nom": inp.nom, "tag": inp.nom[:4].upper(), "description": inp.description,
+        "chef_id": user["_id"], "chef_nom": j["pseudo"],
+        "membres": [{"user_id": user["_id"], "pseudo": j["pseudo"], "role": "chef", "depuis": datetime.now(timezone.utc).isoformat()}],
+        "max_membres": 30, "niveau": 1, "xp": 0,
+        "damage_total": 0, "kills_total": 0, "boss_kills": 0,
+        "cree_le": datetime.now(timezone.utc).isoformat()
     }
-    await db.guilds.insert_one(guild_doc)
-    await db.players.update_one({"user_id": user["_id"]}, {"$set": {"guild_id": guild_id}})
-    
-    return {"ok": True, "guild": {k: v for k, v in guild_doc.items() if k != "_id"}}
+    await db.guildes.insert_one(doc)
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"guilde_id": gid}})
+    return {"ok": True, "guilde": {k: v for k, v in doc.items() if k != "_id"}}
 
-@api_router.post("/guild/join")
-async def join_guild(input: GuildJoinInput, user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/guilde/rejoindre")
+async def rejoindre_guilde(guilde_id: str, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
+    if j.get("guilde_id"):
+        raise HTTPException(400, "Déjà dans un syndicat")
     
-    if player.get("guild_id"):
-        raise HTTPException(status_code=400, detail="Déjà dans une guilde")
+    g = await db.guildes.find_one({"id": guilde_id})
+    if not g:
+        raise HTTPException(404, "Syndicat non trouvé")
+    if len(g.get("membres", [])) >= g.get("max_membres", 30):
+        raise HTTPException(400, "Syndicat plein")
     
-    guild = await db.guilds.find_one({"id": input.guild_id})
-    if not guild:
-        raise HTTPException(status_code=404, detail="Guilde non trouvée")
-    
-    if len(guild.get("members", [])) >= guild.get("max_members", 25):
-        raise HTTPException(status_code=400, detail="Guilde pleine")
-    
-    member_doc = {
-        "user_id": user["_id"],
-        "username": player["username"],
-        "role": "member",
-        "joined_at": datetime.now(timezone.utc).isoformat()
-    }
-    log_entry = {"ts": datetime.now(timezone.utc).isoformat(), "msg": f"➕ {player['username']} a rejoint la guilde"}
-    
-    await db.guilds.update_one(
-        {"id": input.guild_id},
-        {"$push": {"members": member_doc, "log": {"$each": [log_entry], "$slice": -50}}}
-    )
-    await db.players.update_one({"user_id": user["_id"]}, {"$set": {"guild_id": input.guild_id}})
-    
+    await db.guildes.update_one({"id": guilde_id}, {
+        "$push": {"membres": {"user_id": user["_id"], "pseudo": j["pseudo"], "role": "membre", "depuis": datetime.now(timezone.utc).isoformat()}}
+    })
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"guilde_id": guilde_id}})
     return {"ok": True}
 
-@api_router.post("/guild/leave")
-async def leave_guild(user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player or not player.get("guild_id"):
-        raise HTTPException(status_code=400, detail="Pas dans une guilde")
+@api.post("/guilde/quitter")
+async def quitter_guilde(user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j or not j.get("guilde_id"):
+        raise HTTPException(400, "Pas dans un syndicat")
     
-    guild = await db.guilds.find_one({"id": player["guild_id"]})
-    if guild:
-        log_entry = {"ts": datetime.now(timezone.utc).isoformat(), "msg": f"➖ {player['username']} a quitté la guilde"}
-        
-        if guild["leader_id"] == user["_id"] and len(guild["members"]) > 1:
-            # Transférer le leadership
-            new_leader = [m for m in guild["members"] if m["user_id"] != user["_id"]][0]
-            await db.guilds.update_one(
-                {"id": player["guild_id"]},
-                {
-                    "$set": {"leader_id": new_leader["user_id"], "leader_name": new_leader["username"]},
-                    "$pull": {"members": {"user_id": user["_id"]}},
-                    "$push": {"log": {"$each": [log_entry], "$slice": -50}}
-                }
-            )
-        elif len(guild["members"]) <= 1:
-            await db.guilds.delete_one({"id": player["guild_id"]})
+    g = await db.guildes.find_one({"id": j["guilde_id"]})
+    if g:
+        if g["chef_id"] == user["_id"] and len(g["membres"]) > 1:
+            nouveau = [m for m in g["membres"] if m["user_id"] != user["_id"]][0]
+            await db.guildes.update_one({"id": j["guilde_id"]}, {
+                "$set": {"chef_id": nouveau["user_id"], "chef_nom": nouveau["pseudo"]},
+                "$pull": {"membres": {"user_id": user["_id"]}}
+            })
+        elif len(g["membres"]) <= 1:
+            await db.guildes.delete_one({"id": j["guilde_id"]})
         else:
-            await db.guilds.update_one(
-                {"id": player["guild_id"]},
-                {
-                    "$pull": {"members": {"user_id": user["_id"]}},
-                    "$push": {"log": {"$each": [log_entry], "$slice": -50}}
-                }
-            )
+            await db.guildes.update_one({"id": j["guilde_id"]}, {"$pull": {"membres": {"user_id": user["_id"]}}})
     
-    await db.players.update_one({"user_id": user["_id"]}, {"$set": {"guild_id": None}})
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"guilde_id": None}})
     return {"ok": True}
 
-@api_router.get("/guild/my")
-async def get_my_guild(user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player or not player.get("guild_id"):
-        return {"guild": None}
-    
-    guild = await db.guilds.find_one({"id": player["guild_id"]}, {"_id": 0})
-    
-    # Infos membres enrichies
-    if guild:
-        members_info = []
-        for member in guild.get("members", []):
-            mp = await db.players.find_one({"user_id": member["user_id"]}, {"_id": 0, "username": 1, "level": 1, "class": 1})
-            if mp:
-                members_info.append({
-                    **member,
-                    "level": mp.get("level", 1),
-                    "class": mp.get("class", "BREACHER")
-                })
-        guild["members_info"] = sorted(members_info, key=lambda x: x.get("level", 0), reverse=True)
-    
-    return {"guild": guild}
+@api.get("/guilde/moi")
+async def ma_guilde(user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j or not j.get("guilde_id"):
+        return {"guilde": None}
+    g = await db.guildes.find_one({"id": j["guilde_id"]}, {"_id": 0})
+    return {"guilde": g}
 
-# ==================== ROUTES ÉVÉNEMENTS ====================
+# ==================== EVENTS ====================
 
-@api_router.get("/events/current")
-async def get_current_event():
+@api.get("/events/actuel")
+async def event_actuel():
     now = datetime.now(timezone.utc)
-    current_hour = now.hour
+    h = now.hour
     
-    # Chercher un événement actif
-    for event_template in WORLD_EVENTS:
-        if current_hour in event_template["hours"]:
-            event_key = f"{event_template['id']}_{now.strftime('%Y%m%d_%H')}"
-            
-            event = await db.world_events.find_one({"event_key": event_key}, {"_id": 0})
-            if not event:
-                event = {
-                    "event_key": event_key,
-                    "event_id": event_template["id"],
-                    "name": event_template["name"],
-                    "desc": event_template["desc"],
-                    "hp": event_template["hp_base"],
-                    "max_hp": event_template["hp_base"],
-                    "rewards": event_template["rewards"],
-                    "contributions": [],
-                    "claimed": [],
-                    "active": True,
-                    "started_at": now.isoformat()
-                }
-                await db.world_events.insert_one(event)
-                event.pop("_id", None)
-            
-            time_remaining = 3600 - (now.minute * 60 + now.second)
-            return {"event": event, "time_remaining": time_remaining, "active": True}
+    for ev in EVENTS:
+        if h in ev["heures"]:
+            key = f"{ev['id']}_{now.strftime('%Y%m%d_%H')}"
+            e = await db.events.find_one({"key": key}, {"_id": 0})
+            if not e:
+                e = {"key": key, "event_id": ev["id"], "nom": ev["name"], "desc": ev["desc"],
+                     "hp": ev["hp_base"], "hp_max": ev["hp_base"], "contributions": [], "actif": True,
+                     "debut": now.isoformat()}
+                await db.events.insert_one(e)
+                e.pop("_id", None)
+            return {"event": e, "temps_restant": 3600 - now.minute * 60 - now.second, "actif": True}
     
-    # Prochain événement
-    next_event = None
-    min_wait = 25 * 3600
-    for event_template in WORLD_EVENTS:
-        for hour in event_template["hours"]:
-            wait = (hour - current_hour) % 24
-            if wait == 0:
-                wait = 24
-            wait_secs = wait * 3600 - now.minute * 60 - now.second
-            if wait_secs < min_wait:
-                min_wait = wait_secs
-                next_event = event_template
+    # Prochain
+    prochain = None
+    attente_min = 25 * 3600
+    for ev in EVENTS:
+        for hr in ev["heures"]:
+            att = (hr - h) % 24
+            if att == 0: att = 24
+            secs = att * 3600 - now.minute * 60 - now.second
+            if secs < attente_min:
+                attente_min = secs
+                prochain = ev
     
-    return {"event": None, "next_event": next_event, "time_until_next": min_wait, "active": False}
+    return {"event": None, "prochain": prochain, "temps_avant": attente_min, "actif": False}
 
-@api_router.post("/events/attack")
-async def attack_event(input: EventAttackInput, user: dict = Depends(get_current_user)):
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
+@api.post("/events/attaquer")
+async def attaquer_event(inp: AttaqueEventInput, user: dict = Depends(get_current_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j:
+        raise HTTPException(404, "Joueur non trouvé")
     
     now = datetime.now(timezone.utc)
-    current_hour = now.hour
+    key = f"{inp.event_id}_{now.strftime('%Y%m%d_%H')}"
+    e = await db.events.find_one({"key": key})
+    if not e or e["hp"] <= 0:
+        raise HTTPException(400, "Boss vaincu ou inactif")
     
-    # Vérifier que l'événement est actif
-    event_template = None
-    for et in WORLD_EVENTS:
-        if et["id"] == input.event_id and current_hour in et["hours"]:
-            event_template = et
-            break
+    dmg = min(inp.damage, 50000000)
+    new_hp = max(0, e["hp"] - dmg)
     
-    if not event_template:
-        raise HTTPException(status_code=400, detail="Événement pas actif")
-    
-    event_key = f"{input.event_id}_{now.strftime('%Y%m%d_%H')}"
-    event = await db.world_events.find_one({"event_key": event_key})
-    
-    if not event:
-        raise HTTPException(status_code=404, detail="Événement non trouvé")
-    
-    if event["hp"] <= 0:
-        raise HTTPException(status_code=400, detail="Boss déjà vaincu !")
-    
-    damage = min(input.damage, 10000000)
-    new_hp = max(0, event["hp"] - damage)
-    
-    # Mise à jour contribution
-    user_contrib = next((c for c in event.get("contributions", []) if c["user_id"] == user["_id"]), None)
-    if user_contrib:
-        await db.world_events.update_one(
-            {"event_key": event_key, "contributions.user_id": user["_id"]},
-            {"$inc": {"contributions.$.damage": damage}, "$set": {"hp": new_hp}}
-        )
+    contrib = next((c for c in e.get("contributions", []) if c["user_id"] == user["_id"]), None)
+    if contrib:
+        await db.events.update_one({"key": key, "contributions.user_id": user["_id"]}, 
+                                   {"$inc": {"contributions.$.damage": dmg}, "$set": {"hp": new_hp}})
     else:
-        await db.world_events.update_one(
-            {"event_key": event_key},
-            {
-                "$push": {"contributions": {"user_id": user["_id"], "username": player["username"], "damage": damage}},
-                "$set": {"hp": new_hp}
-            }
-        )
+        await db.events.update_one({"key": key}, {
+            "$push": {"contributions": {"user_id": user["_id"], "pseudo": j["pseudo"], "damage": dmg}},
+            "$set": {"hp": new_hp}
+        })
     
-    # Contrib guilde
-    if player.get("guild_id"):
-        await db.guilds.update_one({"id": player["guild_id"]}, {"$inc": {"total_damage": damage}})
+    if j.get("guilde_id"):
+        await db.guildes.update_one({"id": j["guilde_id"]}, {"$inc": {"damage_total": dmg}})
     
-    defeated = new_hp <= 0
-    if defeated:
-        await db.world_events.update_one({"event_key": event_key}, {"$set": {"active": False}})
-    
-    return {"ok": True, "damage": damage, "boss_hp": new_hp, "defeated": defeated}
+    return {"ok": True, "damage": dmg, "hp_boss": new_hp, "vaincu": new_hp <= 0}
 
-@api_router.post("/events/claim")
-async def claim_event(event_id: str, user: dict = Depends(get_current_user)):
-    """Réclamer les récompenses d'un événement terminé"""
-    player = await db.players.find_one({"user_id": user["_id"]})
-    if not player:
-        raise HTTPException(status_code=404, detail="Joueur non trouvé")
-    
-    now = datetime.now(timezone.utc)
-    event_key = f"{event_id}_{now.strftime('%Y%m%d_%H')}"
-    event = await db.world_events.find_one({"event_key": event_key})
-    
-    if not event:
-        raise HTTPException(status_code=404, detail="Événement non trouvé")
-    
-    if event["hp"] > 0:
-        raise HTTPException(status_code=400, detail="Boss pas encore vaincu")
-    
-    if user["_id"] in event.get("claimed", []):
-        raise HTTPException(status_code=400, detail="Déjà réclamé")
-    
-    user_contrib = next((c for c in event.get("contributions", []) if c["user_id"] == user["_id"]), None)
-    if not user_contrib:
-        raise HTTPException(status_code=400, detail="Vous n'avez pas participé")
-    
-    # Calcul récompenses proportionnelles
-    total_dmg = sum(c["damage"] for c in event.get("contributions", []))
-    share = user_contrib["damage"] / total_dmg if total_dmg > 0 else 0
-    cr_reward = int(event["rewards"]["cr"] * max(0.05, share))
-    
-    # Item événement
-    event_item = generate_item(player["level"], player["current_zone"], False, True, event["rewards"]["grade"])
-    
-    await db.world_events.update_one({"event_key": event_key}, {"$push": {"claimed": user["_id"]}})
-    
-    update = {"$inc": {"credits": cr_reward}}
-    if len(player.get("inventory", [])) < 200:
-        update["$push"] = {"inventory": event_item}
-    
-    await db.players.update_one({"user_id": user["_id"]}, update)
-    
-    return {"ok": True, "cr_reward": cr_reward, "item": event_item}
+# ==================== CLASSEMENTS ====================
 
-# ==================== ROUTES CLASSEMENT ====================
+@api.get("/classement/joueurs")
+async def classement_joueurs():
+    joueurs = await db.joueurs.find({}, {"_id": 0, "pseudo": 1, "niveau": 1, "classe": 1, "kills": 1, "damage_total": 1, "prestige": 1}).sort("niveau", -1).limit(50).to_list(50)
+    return {"joueurs": joueurs}
 
-@api_router.get("/leaderboard/players")
-async def get_player_leaderboard():
-    players = await db.players.find(
-        {},
-        {"_id": 0, "username": 1, "level": 1, "class": 1, "kills": 1, "total_damage": 1, "prestige": 1, "guild_id": 1}
-    ).sort("level", -1).limit(50).to_list(50)
-    return {"players": players}
+@api.get("/classement/guildes")
+async def classement_guildes():
+    guildes = await db.guildes.find({}, {"_id": 0, "nom": 1, "tag": 1, "niveau": 1, "damage_total": 1, "membres": 1}).sort("damage_total", -1).limit(50).to_list(50)
+    for g in guildes:
+        g["nb_membres"] = len(g.get("membres", []))
+        g.pop("membres", None)
+    return {"guildes": guildes}
 
-@api_router.get("/leaderboard/guilds")
-async def get_guild_leaderboard():
-    guilds = await db.guilds.find(
-        {},
-        {"_id": 0, "name": 1, "tag": 1, "level": 1, "total_damage": 1, "total_kills": 1, "members": 1}
-    ).sort("level", -1).limit(50).to_list(50)
-    for g in guilds:
-        g["member_count"] = len(g.get("members", []))
-        g.pop("members", None)
-    return {"guilds": guilds}
+# ==================== DONNÉES JEU ====================
 
-# ==================== ROUTES DONNÉES JEU ====================
-
-@api_router.get("/game/classes")
+@api.get("/jeu/classes")
 async def get_classes():
     return {"classes": CLASSES}
 
-@api_router.get("/game/zones")
+@api.get("/jeu/zones")
 async def get_zones():
     return {"zones": ZONES}
 
-@api_router.get("/game/rarities")
-async def get_rarities():
-    return {"rarities": RARITIES}
+@api.get("/jeu/raretes")
+async def get_raretes():
+    return {"raretes": RARETES}
 
-@api_router.get("/game/skills")
-async def get_skills():
-    return {"skills": SKILLS}
+@api.get("/jeu/slots")
+async def get_slots():
+    return {"slots": SLOTS}
 
-# Include router
-app.include_router(api_router)
+@api.get("/jeu/activites")
+async def get_activites():
+    return {"activites": ACTIVITES}
 
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.include_router(api)
+app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])

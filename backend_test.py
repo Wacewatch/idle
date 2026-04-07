@@ -61,14 +61,14 @@ class NexusBreachAPITester:
             return False, {}
 
     def test_auth_flow(self):
-        """Test complete authentication flow"""
+        """Test complete authentication flow with required credentials"""
         self.log("=== TESTING AUTHENTICATION ===", "SECTION")
         
-        # Test registration with required credentials
+        # Test registration with required credentials: hacker@pro.fr / hack123
         test_user = {
-            "email": "operateur@nexus.fr",
-            "password": "nexus123",
-            "username": "OperateurTest"
+            "email": "hacker@pro.fr",
+            "password": "hack123",
+            "username": "HackerPro"
         }
         
         success, response = self.run_test(
@@ -85,8 +85,8 @@ class NexusBreachAPITester:
         
         # Test login with required credentials
         login_data = {
-            "email": "operateur@nexus.fr",
-            "password": "nexus123"
+            "email": "hacker@pro.fr",
+            "password": "hack123"
         }
         
         success, response = self.run_test(
@@ -108,21 +108,21 @@ class NexusBreachAPITester:
         return self.tests_passed > 0
 
     def test_game_data_endpoints(self):
-        """Test game data endpoints"""
+        """Test game data endpoints - French version"""
         self.log("=== TESTING GAME DATA ENDPOINTS ===", "SECTION")
         
-        # Test classes - should have exactly 6 classes
+        # Test classes - should have exactly 6 French classes
         success, classes_data = self.run_test(
-            "Get Classes",
+            "Get Classes (French)",
             "GET",
-            "game/classes",
+            "jeu/classes",
             200
         )
         
         if success and classes_data.get("classes"):
             classes = classes_data['classes']
             self.log(f"   Found {len(classes)} classes")
-            expected_classes = ["BREACHER", "GUARDIAN", "PHANTOM", "CIPHER", "NETRUNNER", "ARCHITECT"]
+            expected_classes = ["BRISEUR", "GARDIEN", "FANTOME", "CHIFFREUR", "COUREUR", "ARCHITECTE"]
             for class_key in expected_classes:
                 if class_key in classes:
                     self.log(f"   ✅ {class_key}: {classes[class_key]['name']}")
@@ -133,7 +133,7 @@ class NexusBreachAPITester:
         success, zones_data = self.run_test(
             "Get Zones",
             "GET",
-            "game/zones",
+            "jeu/zones",
             200
         )
         
@@ -142,102 +142,125 @@ class NexusBreachAPITester:
             self.log(f"   Found {len(zones)} zones")
             if len(zones) == 8:
                 self.log("   ✅ Correct number of zones (8)")
+                for i, zone in enumerate(zones):
+                    self.log(f"     Zone {i}: {zone.get('name')}")
             else:
                 self.log(f"   ❌ Expected 8 zones, got {len(zones)}")
         
-        # Test rarities - should have exactly 7 rarities
+        # Test rarities
         success, rarities_data = self.run_test(
             "Get Rarities",
             "GET",
-            "game/rarities",
+            "jeu/raretes",
             200
         )
         
-        if success and rarities_data.get("rarities"):
-            rarities = rarities_data['rarities']
+        if success and rarities_data.get("raretes"):
+            rarities = rarities_data['raretes']
             self.log(f"   Found {len(rarities)} rarities")
-            if len(rarities) == 7:
-                self.log("   ✅ Correct number of rarities (7)")
-            else:
-                self.log(f"   ❌ Expected 7 rarities, got {len(rarities)}")
+            expected_rarities = ["REBUT", "COMMUN", "PEU_COMMUN", "RARE", "EPIQUE", "LEGENDAIRE", "MYTHIQUE"]
+            for rarity in expected_rarities:
+                if rarity in rarities:
+                    self.log(f"   ✅ {rarity}: {rarities[rarity]['name']}")
         
-        # Test skills
-        success, skills_data = self.run_test(
-            "Get Skills",
+        # Test slots - should have exactly 8 equipment slots
+        success, slots_data = self.run_test(
+            "Get Equipment Slots",
             "GET",
-            "game/skills",
+            "jeu/slots",
             200
         )
         
-        if success and skills_data.get("skills"):
-            self.log(f"   Found {len(skills_data['skills'])} skills")
+        if success and slots_data.get("slots"):
+            slots = slots_data['slots']
+            self.log(f"   Found {len(slots)} equipment slots")
+            expected_slots = ["charge", "parefeu", "analyseur", "coque", "pilote", "routeur", "daemon", "noyau"]
+            if len(slots) == 8:
+                self.log("   ✅ Correct number of equipment slots (8)")
+                for slot_key in expected_slots:
+                    if slot_key in slots:
+                        self.log(f"     ✅ {slot_key}: {slots[slot_key]['name']}")
+            else:
+                self.log(f"   ❌ Expected 8 slots, got {len(slots)}")
+        
+        # Test activities
+        success, activities_data = self.run_test(
+            "Get Activities",
+            "GET",
+            "jeu/activites",
+            200
+        )
+        
+        if success and activities_data.get("activites"):
+            activities = activities_data['activites']
+            self.log(f"   Found {len(activities)} activities")
 
     def test_player_flow(self):
-        """Test player creation and management"""
+        """Test player creation and management - French version"""
         self.log("=== TESTING PLAYER MANAGEMENT ===", "SECTION")
         
         # Check if player exists
         success, response = self.run_test(
             "Check Player Exists",
             "GET",
-            "player",
+            "joueur",
             200
         )
         
-        if success and not response.get("exists"):
-            # Create character with valid class
+        if success and not response.get("existe"):
+            # Create character with valid French class
             success, response = self.run_test(
-                "Create Character (BREACHER)",
+                "Create Character (BRISEUR)",
                 "POST",
-                "player/create",
+                "joueur/creer",
                 200,
-                data={"player_class": "BREACHER"}
+                data={"classe": "BRISEUR"}
             )
             
             if success:
-                self.player_data = response.get("player")
-                self.log(f"   Created {self.player_data.get('class')} character")
-                self.log(f"   Starting level: {self.player_data.get('level')}")
+                self.player_data = response.get("joueur")
+                self.log(f"   Created {self.player_data.get('classe')} character")
+                self.log(f"   Starting level: {self.player_data.get('niveau')}")
                 self.log(f"   Starting credits: {self.player_data.get('credits')}")
         
         # Get player data
         success, response = self.run_test(
             "Get Player Data",
             "GET",
-            "player",
+            "joueur",
             200
         )
         
-        if success and response.get("exists"):
-            self.player_data = response.get("player")
-            self.log(f"   Player Level: {self.player_data.get('level')}")
-            self.log(f"   Player Zone: {self.player_data.get('current_zone')}")
-            self.log(f"   Player Class: {self.player_data.get('class')}")
+        if success and response.get("existe"):
+            self.player_data = response.get("joueur")
+            self.log(f"   Player Level: {self.player_data.get('niveau')}")
+            self.log(f"   Player Zone: {self.player_data.get('zone_actuelle')}")
+            self.log(f"   Player Class: {self.player_data.get('classe')}")
             
             # Test direct class selection (no confirm button needed)
-            if self.player_data.get('class') in ["BREACHER", "GUARDIAN", "PHANTOM", "CIPHER", "NETRUNNER", "ARCHITECT"]:
+            if self.player_data.get('classe') in ["BRISEUR", "GARDIEN", "FANTOME", "CHIFFREUR", "COUREUR", "ARCHITECTE"]:
                 self.log("   ✅ Direct class selection working")
             else:
                 self.log("   ❌ Invalid class selected")
 
     def test_combat_system(self):
-        """Test combat mechanics"""
+        """Test combat mechanics - French version"""
         self.log("=== TESTING COMBAT SYSTEM ===", "SECTION")
         
         if not self.player_data:
             self.log("❌ No player data available for combat testing", "FAIL")
             return
         
-        # Test combat-sync (the actual endpoint used)
+        # Test sync-combat (the actual endpoint used)
         success, response = self.run_test(
             "Combat Sync",
             "POST",
-            "player/combat-sync",
+            "joueur/sync-combat",
             200,
             data={
                 "kills": 5,
                 "damage": 1000,
-                "is_boss": False,
+                "boss": False,
                 "streak": 5
             }
         )
@@ -245,18 +268,18 @@ class NexusBreachAPITester:
         if success:
             self.log(f"   XP gained: {response.get('xp_gain')}")
             self.log(f"   Credits gained: {response.get('cr_gain')}")
-            self.log(f"   Level up: {response.get('leveled')}")
+            self.log(f"   Level up: {response.get('niveau_up')}")
             drops = response.get('drops', [])
             self.log(f"   Items dropped: {len(drops)}")
             if drops:
                 for drop in drops[:3]:  # Show first 3 drops
-                    self.log(f"     - {drop.get('name')} ({drop.get('rarity')})")
+                    self.log(f"     - {drop.get('nom')} ({drop.get('rarete')})")
         
         # Test zone change
         success, response = self.run_test(
             "Change Zone",
             "POST",
-            "player/change-zone",
+            "joueur/changer-zone",
             200,
             params={"zone_id": 1}
         )
@@ -268,12 +291,12 @@ class NexusBreachAPITester:
         success, response = self.run_test(
             "Boss Combat Sync",
             "POST",
-            "player/combat-sync",
+            "joueur/sync-combat",
             200,
             data={
                 "kills": 1,
                 "damage": 5000,
-                "is_boss": True,
+                "boss": True,
                 "streak": 10
             }
         )
@@ -283,7 +306,7 @@ class NexusBreachAPITester:
             self.log(f"   Boss Credits gained: {response.get('cr_gain')}")
 
     def test_inventory_system(self):
-        """Test inventory and equipment"""
+        """Test inventory and equipment - French version"""
         self.log("=== TESTING INVENTORY SYSTEM ===", "SECTION")
         
         if not self.player_data:
@@ -294,23 +317,23 @@ class NexusBreachAPITester:
         success, response = self.run_test(
             "Get Updated Player",
             "GET",
-            "player",
+            "joueur",
             200
         )
         
-        if success and response.get("exists"):
-            player = response.get("player")
-            inventory = player.get("inventory", [])
+        if success and response.get("existe"):
+            player = response.get("joueur")
+            inventory = player.get("inventaire", [])
             
             if inventory:
                 item = inventory[0]
-                self.log(f"   Testing with item: {item.get('name')}")
+                self.log(f"   Testing with item: {item.get('nom')}")
                 
                 # Test equip
                 success, response = self.run_test(
                     "Equip Item",
                     "POST",
-                    "player/equip",
+                    "joueur/equiper",
                     200,
                     data={"item_id": item["id"]}
                 )
@@ -322,7 +345,7 @@ class NexusBreachAPITester:
                 success, response = self.run_test(
                     "Unequip Item",
                     "POST",
-                    "player/unequip",
+                    "joueur/desequiper",
                     200,
                     params={"slot": item["slot"]}
                 )
@@ -330,98 +353,98 @@ class NexusBreachAPITester:
                 if success:
                     self.log(f"   Unequipped item from {item['slot']} slot")
                 
-                # Test salvage (recycling)
+                # Test decompile (recycling)
                 success, response = self.run_test(
-                    "Salvage Item",
+                    "Decompile Item",
                     "POST",
-                    "player/salvage",
+                    "joueur/decompiler",
                     200,
                     params={"item_id": item["id"]}
                 )
                 
                 if success:
-                    self.log(f"   Salvaged item for {response.get('cr_gain')} credits")
-                    self.log(f"   Got {response.get('shard_gain')} data shards")
+                    self.log(f"   Decompiled item for {response.get('credits')} credits")
+                    self.log(f"   Got {response.get('chips')} chips")
                 
-                # Test bulk salvage
+                # Test bulk decompile
                 success, response = self.run_test(
-                    "Bulk Salvage Common Items",
+                    "Bulk Decompile Common Items",
                     "POST",
-                    "player/salvage-bulk",
+                    "joueur/decompiler-masse",
                     200,
-                    params={"rarity": "COMMON"}
+                    params={"rarete": "COMMUN"}
                 )
                 
                 if success:
-                    self.log(f"   Bulk salvaged {response.get('salvaged')} items")
+                    self.log(f"   Bulk decompiled {response.get('decompiles')} items")
             else:
                 self.log("   No items in inventory to test with")
 
     def test_guild_system(self):
-        """Test guild functionality"""
-        self.log("=== TESTING GUILD SYSTEM ===", "SECTION")
+        """Test guild functionality - French version (Syndicats)"""
+        self.log("=== TESTING GUILD SYSTEM (SYNDICATS) ===", "SECTION")
         
         # Get available guilds
         success, response = self.run_test(
             "Get Guilds",
             "GET",
-            "guilds",
+            "guildes",
             200
         )
         
         if success:
-            guilds = response.get("guilds", [])
-            self.log(f"   Found {len(guilds)} existing guilds")
+            guildes = response.get("guildes", [])
+            self.log(f"   Found {len(guildes)} existing guilds")
         
         # Create guild
-        guild_name = f"TestGuild_{int(time.time())}"
+        guild_name = f"TestSyndicat_{int(time.time())}"
         success, response = self.run_test(
             "Create Guild",
             "POST",
-            "guild/create",
+            "guilde/creer",
             200,
-            data={"name": guild_name, "description": "Test guild for API testing"}
+            data={"nom": guild_name, "description": "Test syndicat for API testing"}
         )
         
         if success:
-            self.guild_id = response.get("guild", {}).get("id")
+            self.guild_id = response.get("guilde", {}).get("id")
             self.log(f"   Created guild: {guild_name}")
         
         # Get my guild
         success, response = self.run_test(
             "Get My Guild",
             "GET",
-            "guild/my",
+            "guilde/moi",
             200
         )
         
-        if success and response.get("guild"):
-            guild = response.get("guild")
-            self.log(f"   Guild members: {len(guild.get('members', []))}")
+        if success and response.get("guilde"):
+            guilde = response.get("guilde")
+            self.log(f"   Guild members: {len(guilde.get('membres', []))}")
 
     def test_events_system(self):
-        """Test world events"""
+        """Test world events - French version"""
         self.log("=== TESTING EVENTS SYSTEM ===", "SECTION")
         
         # Get current event
         success, response = self.run_test(
             "Get Current Event",
             "GET",
-            "events/current",
+            "events/actuel",
             200
         )
         
         if success:
             event = response.get("event")
             if event:
-                self.log(f"   Active event: {event.get('name')}")
-                self.log(f"   Event HP: {event.get('hp')}/{event.get('max_hp')}")
+                self.log(f"   Active event: {event.get('nom')}")
+                self.log(f"   Event HP: {event.get('hp')}/{event.get('hp_max')}")
                 
                 # Test attack event
                 success, attack_response = self.run_test(
                     "Attack Event",
                     "POST",
-                    "events/attack",
+                    "events/attaquer",
                     200,
                     data={"event_id": event["event_id"], "damage": 100}
                 )
@@ -430,37 +453,37 @@ class NexusBreachAPITester:
                     self.log(f"   Attack damage: {attack_response.get('damage')}")
             else:
                 self.log("   No active event currently")
-                next_event = response.get("next_event")
-                if next_event:
-                    self.log(f"   Next event: {next_event.get('name')}")
+                prochain = response.get("prochain")
+                if prochain:
+                    self.log(f"   Next event: {prochain.get('name')}")
 
     def test_leaderboards(self):
-        """Test leaderboard endpoints"""
+        """Test leaderboard endpoints - French version"""
         self.log("=== TESTING LEADERBOARDS ===", "SECTION")
         
         # Test player leaderboard
         success, response = self.run_test(
             "Get Player Leaderboard",
             "GET",
-            "leaderboard/players",
+            "classement/joueurs",
             200
         )
         
         if success:
-            players = response.get("players", [])
-            self.log(f"   Player leaderboard entries: {len(players)}")
+            joueurs = response.get("joueurs", [])
+            self.log(f"   Player leaderboard entries: {len(joueurs)}")
         
         # Test guild leaderboard
         success, response = self.run_test(
             "Get Guild Leaderboard",
             "GET",
-            "leaderboard/guilds",
+            "classement/guildes",
             200
         )
         
         if success:
-            guilds = response.get("guilds", [])
-            self.log(f"   Guild leaderboard entries: {len(guilds)}")
+            guildes = response.get("guildes", [])
+            self.log(f"   Guild leaderboard entries: {len(guildes)}")
 
     def cleanup(self):
         """Cleanup test data"""
@@ -471,7 +494,7 @@ class NexusBreachAPITester:
             success, response = self.run_test(
                 "Leave Guild",
                 "POST",
-                "guild/leave",
+                "guilde/quitter",
                 200
             )
             if success:
@@ -489,7 +512,7 @@ class NexusBreachAPITester:
 
     def run_all_tests(self):
         """Run complete test suite"""
-        self.log("🚀 Starting NEXUS BREACH API Test Suite", "START")
+        self.log("🚀 Starting NEXUS BREACH V3 API Test Suite", "START")
         self.log(f"Backend URL: {self.base_url}")
         
         try:

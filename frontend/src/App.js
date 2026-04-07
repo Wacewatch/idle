@@ -4,16 +4,13 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-route
 import axios from "axios";
 import { Toaster, toast } from "sonner";
 import { 
-  Sword, Shield, Heart, Zap, Target, Skull, 
-  Package, Users, Trophy, Clock, SignOut, Play, Stop,
-  Crosshair, Ghost, Cpu, Lightning, Eye, Hammer,
-  CaretRight, X, Star, Drop, Coins, Diamond, Recycle,
-  ChartLineUp, GameController, Sparkle
+  Sword, Shield, Heart, Zap, Target, Skull, Package, Users, Trophy, Clock, SignOut, Play, Stop,
+  Crosshair, Ghost, Cpu, Lightning, Eye, Hammer, X, Coins, Diamond, Recycle, GameController,
+  CaretDown, CaretRight, Lock, LockOpen, Check, Warning, ArrowUp, Gear
 } from "@phosphor-icons/react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
-
 axios.defaults.withCredentials = true;
 
 // ==================== CONTEXTS ====================
@@ -27,27 +24,22 @@ const AuthProvider = ({ children }) => {
 
   const checkAuth = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/auth/me`);
-      setUser(response.data);
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+      const res = await axios.get(`${API}/auth/me`);
+      setUser(res.data);
+    } catch { setUser(null); }
+    finally { setLoading(false); }
   }, []);
 
   useEffect(() => { checkAuth(); }, [checkAuth]);
 
   const login = async (email, password) => {
-    const response = await axios.post(`${API}/auth/login`, { email, password });
-    setUser(response.data);
-    return response.data;
+    const res = await axios.post(`${API}/auth/login`, { email, password });
+    setUser(res.data);
   };
 
   const register = async (email, password, username) => {
-    const response = await axios.post(`${API}/auth/register`, { email, password, username });
-    setUser(response.data);
-    return response.data;
+    const res = await axios.post(`${API}/auth/register`, { email, password, username });
+    setUser(res.data);
   };
 
   const logout = async () => {
@@ -55,77 +47,54 @@ const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
-  return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, checkAuth }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, loading, login, register, logout }}>{children}</AuthContext.Provider>;
 };
 
 const GameContext = createContext(null);
 const useGame = () => useContext(GameContext);
 
 const GameProvider = ({ children }) => {
-  const [player, setPlayer] = useState(null);
+  const [joueur, setJoueur] = useState(null);
   const [classes, setClasses] = useState({});
   const [zones, setZones] = useState([]);
-  const [rarities, setRarities] = useState({});
+  const [slots, setSlots] = useState({});
   const [loading, setLoading] = useState(true);
 
-  const fetchGameData = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     try {
-      const [classesRes, zonesRes, raritiesRes] = await Promise.all([
-        axios.get(`${API}/game/classes`),
-        axios.get(`${API}/game/zones`),
-        axios.get(`${API}/game/rarities`)
+      const [c, z, s] = await Promise.all([
+        axios.get(`${API}/jeu/classes`),
+        axios.get(`${API}/jeu/zones`),
+        axios.get(`${API}/jeu/slots`)
       ]);
-      setClasses(classesRes.data.classes);
-      setZones(zonesRes.data.zones);
-      setRarities(raritiesRes.data.rarities);
-    } catch (err) {
-      console.error("Erreur chargement données:", err);
-    }
+      setClasses(c.data.classes);
+      setZones(z.data.zones);
+      setSlots(s.data.slots);
+    } catch (e) { console.error(e); }
   }, []);
 
-  const fetchPlayer = useCallback(async () => {
+  const fetchJoueur = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/player`);
-      if (response.data.exists) {
-        setPlayer(response.data.player);
-      } else {
-        setPlayer(null);
-      }
-    } catch (err) {
-      console.error("Erreur chargement joueur:", err);
-    } finally {
-      setLoading(false);
-    }
+      const res = await axios.get(`${API}/joueur`);
+      if (res.data.existe) setJoueur(res.data.joueur);
+      else setJoueur(null);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
   }, []);
 
-  useEffect(() => {
-    fetchGameData();
-    fetchPlayer();
-  }, [fetchGameData, fetchPlayer]);
+  useEffect(() => { fetchData(); fetchJoueur(); }, [fetchData, fetchJoueur]);
 
-  const createCharacter = async (playerClass) => {
-    const response = await axios.post(`${API}/player/create`, { player_class: playerClass });
-    setPlayer(response.data.player);
-    return response.data.player;
+  const creerPerso = async (classe) => {
+    const res = await axios.post(`${API}/joueur/creer`, { classe });
+    setJoueur(res.data.joueur);
   };
 
-  const refreshPlayer = async () => {
-    const response = await axios.get(`${API}/player`);
-    if (response.data.exists) {
-      setPlayer(response.data.player);
-    }
-    return response.data.player;
+  const refresh = async () => {
+    const res = await axios.get(`${API}/joueur`);
+    if (res.data.existe) setJoueur(res.data.joueur);
   };
 
-  return (
-    <GameContext.Provider value={{ player, setPlayer, classes, zones, rarities, loading, createCharacter, refreshPlayer, fetchPlayer }}>
-      {children}
-    </GameContext.Provider>
-  );
+  return <GameContext.Provider value={{ joueur, setJoueur, classes, zones, slots, loading, creerPerso, refresh }}>{children}</GameContext.Provider>;
 };
 
 // ==================== AUTH PAGE ====================
@@ -136,27 +105,21 @@ const AuthPage = () => {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
   const { login, register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setSubmitting(true);
+    setLoading(true);
     try {
-      if (isLogin) {
-        await login(email, password);
-      } else {
-        await register(email, password, username);
-      }
+      if (isLogin) await login(email, password);
+      else await register(email, password, username);
       navigate("/game");
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      setError(Array.isArray(detail) ? detail.map(e => e.msg).join(" ") : (detail || err.message));
-    } finally {
-      setSubmitting(false);
-    }
+      setError(err.response?.data?.detail || err.message);
+    } finally { setLoading(false); }
   };
 
   return (
@@ -165,39 +128,35 @@ const AuthPage = () => {
         <div className="card-terminal p-8">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-glow-primary mb-2">NEXUS BREACH</h1>
-            <p className="font-mono text-xs text-[var(--text-secondary)] tracking-[0.2em]">[ IDLE RPG CYBERPUNK ]</p>
+            <p className="font-mono text-xs text-[var(--text-secondary)] tracking-[0.2em]">[ IDLE HACKING RPG ]</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {!isLogin && (
               <div>
-                <label className="font-mono text-xs text-[var(--text-secondary)] tracking-[0.2em] block mb-2">NOM D'OPÉRATEUR</label>
+                <label className="font-mono text-xs text-[var(--text-secondary)] mb-1 block">PSEUDO</label>
                 <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
-                  className="input-terminal w-full" placeholder="Entrez votre nom" data-testid="register-username-input" required={!isLogin} />
+                  className="input-terminal w-full" placeholder="Votre pseudo" required={!isLogin} data-testid="register-username" />
               </div>
             )}
-            
             <div>
-              <label className="font-mono text-xs text-[var(--text-secondary)] tracking-[0.2em] block mb-2">EMAIL</label>
+              <label className="font-mono text-xs text-[var(--text-secondary)] mb-1 block">EMAIL</label>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                className="input-terminal w-full" placeholder="Entrez votre email" data-testid="auth-email-input" required />
+                className="input-terminal w-full" placeholder="votre@email.com" required data-testid="auth-email" />
             </div>
-
             <div>
-              <label className="font-mono text-xs text-[var(--text-secondary)] tracking-[0.2em] block mb-2">MOT DE PASSE</label>
+              <label className="font-mono text-xs text-[var(--text-secondary)] mb-1 block">MOT DE PASSE</label>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="input-terminal w-full" placeholder="Entrez votre mot de passe" data-testid="auth-password-input" required />
+                className="input-terminal w-full" placeholder="••••••••" required data-testid="auth-password" />
             </div>
-
-            {error && <div className="text-[var(--accent-danger)] text-sm font-mono" data-testid="auth-error">[ ERREUR ] {error}</div>}
-
-            <button type="submit" disabled={submitting} className="btn-terminal w-full" data-testid="auth-submit-btn">
-              {submitting ? "[ CONNEXION... ]" : isLogin ? "[ CONNEXION ]" : "[ CRÉER UN COMPTE ]"}
+            {error && <div className="text-[var(--accent-danger)] text-sm font-mono">[ ERREUR ] {error}</div>}
+            <button type="submit" disabled={loading} className="btn-terminal w-full" data-testid="auth-submit">
+              {loading ? "[ CONNEXION... ]" : isLogin ? "[ CONNEXION ]" : "[ CRÉER UN COMPTE ]"}
             </button>
           </form>
 
           <div className="mt-6 text-center">
-            <button onClick={() => setIsLogin(!isLogin)} className="text-[var(--secondary)] hover:text-[var(--primary)] font-mono text-xs transition-colors" data-testid="auth-toggle-btn">
+            <button onClick={() => setIsLogin(!isLogin)} className="text-[var(--secondary)] hover:text-[var(--primary)] font-mono text-xs" data-testid="auth-toggle">
               {isLogin ? "NOUVEAU ? CRÉER UN COMPTE" : "DÉJÀ UN COMPTE ? CONNEXION"}
             </button>
           </div>
@@ -209,74 +168,71 @@ const AuthPage = () => {
 
 // ==================== CHARACTER CREATION ====================
 
-const CharacterCreation = () => {
+const ChoixClasse = () => {
   const [creating, setCreating] = useState(false);
-  const { classes, createCharacter } = useGame();
+  const { classes, creerPerso } = useGame();
   const navigate = useNavigate();
 
-  const classIcons = {
-    BREACHER: <Sword size={32} weight="duotone" />,
-    GUARDIAN: <Shield size={32} weight="duotone" />,
-    PHANTOM: <Ghost size={32} weight="duotone" />,
-    CIPHER: <Cpu size={32} weight="duotone" />,
-    NETRUNNER: <Lightning size={32} weight="duotone" />,
-    ARCHITECT: <Hammer size={32} weight="duotone" />
+  const icons = {
+    BRISEUR: <Sword size={28} weight="duotone" />,
+    GARDIEN: <Shield size={28} weight="duotone" />,
+    FANTOME: <Ghost size={28} weight="duotone" />,
+    CHIFFREUR: <Cpu size={28} weight="duotone" />,
+    COUREUR: <Lightning size={28} weight="duotone" />,
+    ARCHITECTE: <Hammer size={28} weight="duotone" />
   };
 
-  const handleSelectClass = async (classKey) => {
+  const handleSelect = async (key) => {
     if (creating) return;
     setCreating(true);
     try {
-      await createCharacter(classKey);
+      await creerPerso(key);
       toast.success("Opérateur initialisé !");
       navigate("/game");
     } catch (err) {
-      toast.error(err.response?.data?.detail || "Erreur création personnage");
+      toast.error(err.response?.data?.detail || "Erreur");
       setCreating(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] p-8">
+    <div className="min-h-screen bg-[var(--background)] p-6">
       <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-glow-secondary mb-4">CHOISISSEZ VOTRE CLASSE</h1>
-          <p className="font-mono text-sm text-[var(--text-secondary)]">Cliquez sur une classe pour commencer l'infiltration</p>
+        <div className="text-center mb-10">
+          <h1 className="text-3xl font-bold text-glow-secondary mb-3">SÉLECTION DE CLASSE</h1>
+          <p className="font-mono text-sm text-[var(--text-secondary)]">Cliquez sur une classe pour commencer</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Object.entries(classes).map(([key, cls]) => (
-            <div key={key} onClick={() => handleSelectClass(key)}
-              className={`class-card card-terminal p-6 cursor-pointer ${creating ? "opacity-50 pointer-events-none" : ""}`}
-              data-testid={`class-card-${key.toLowerCase()}`}>
-              <div className="flex items-center gap-4 mb-4">
-                <div className="text-[var(--secondary)]">{classIcons[key]}</div>
+            <div key={key} onClick={() => handleSelect(key)}
+              className={`class-card card-terminal p-5 cursor-pointer ${creating ? "opacity-50" : ""}`}
+              data-testid={`class-${key.toLowerCase()}`}>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="text-[var(--secondary)]">{icons[key]}</div>
                 <div>
-                  <h3 className="text-xl font-bold">{cls.name}</h3>
-                  <span className="font-mono text-2xl">{cls.icon}</span>
+                  <h3 className="text-lg font-bold">{cls.name}</h3>
+                  <span className="text-xl">{cls.icon}</span>
                 </div>
               </div>
-              <p className="text-[var(--text-secondary)] text-sm mb-4">{cls.desc}</p>
-              <div className="space-y-1">
-                {Object.entries(cls.stats).map(([stat, value]) => (
-                  <div key={stat} className="stat-row">
-                    <span className="stat-label">{stat.toUpperCase()}</span>
-                    <span className="stat-value">{typeof value === "number" && value < 10 ? value.toFixed(1) : value}</span>
+              <p className="text-[var(--text-secondary)] text-xs mb-3">{cls.desc}</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                {Object.entries(cls.stats).slice(0, 6).map(([s, v]) => (
+                  <div key={s} className="flex justify-between">
+                    <span className="text-[var(--text-secondary)] uppercase">{s}</span>
+                    <span className="text-[var(--primary)] font-bold">{v}</span>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 pt-4 border-t border-[var(--border)] text-center">
-                <span className="font-mono text-xs text-[var(--primary)]">[ CLIQUER POUR SÉLECTIONNER ]</span>
+              <div className="mt-3 pt-3 border-t border-[var(--border)] text-center">
+                <span className="font-mono text-xs text-[var(--primary)]">[ SÉLECTIONNER ]</span>
               </div>
             </div>
           ))}
         </div>
 
         {creating && (
-          <div className="text-center mt-8">
-            <div className="loading-spinner mx-auto mb-4" />
-            <p className="font-mono text-[var(--secondary)]">[ INITIALISATION EN COURS... ]</p>
-          </div>
+          <div className="text-center mt-8"><div className="loading-spinner mx-auto" /></div>
         )}
       </div>
     </div>
@@ -285,254 +241,261 @@ const CharacterCreation = () => {
 
 // ==================== HELPERS ====================
 
-const getRarityColor = (rarity) => ({
-  JUNK: "#556070", COMMON: "#9aaabb", UNCOMMON: "#4caf6e", RARE: "#3d8bff",
-  EPIC: "#b44fff", LEGENDARY: "#ff9500", MYTHIC: "#ff2d55"
-}[rarity] || "#9aaabb");
+const couleurRarete = (r) => ({
+  REBUT: "#556070", COMMUN: "#9aaabb", PEU_COMMUN: "#4caf6e", RARE: "#3d8bff",
+  EPIQUE: "#b44fff", LEGENDAIRE: "#ff9500", MYTHIQUE: "#ff2d55"
+}[r] || "#9aaabb");
 
-const getRarityName = (rarity) => ({
-  JUNK: "Rebut", COMMON: "Commun", UNCOMMON: "Peu commun", RARE: "Rare",
-  EPIC: "Épique", LEGENDARY: "Légendaire", MYTHIC: "Mythique"
-}[rarity] || rarity);
+const nomRarete = (r) => ({
+  REBUT: "Rebut", COMMUN: "Commun", PEU_COMMUN: "Peu Commun", RARE: "Rare",
+  EPIQUE: "Épique", LEGENDAIRE: "Légendaire", MYTHIQUE: "Mythique"
+}[r] || r);
 
-const formatNumber = (n) => {
-  if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
-  if (n >= 1000) return (n / 1000).toFixed(1) + "K";
-  return n.toLocaleString();
+const fmt = (n) => {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return n?.toLocaleString() || "0";
 };
 
-// ==================== ITEM CARD ====================
+// ==================== ITEM CARD (Style Idle Hacking) ====================
 
-const ItemCard = ({ item, onEquip, onSalvage, equipped = false, small = false }) => {
-  const [showTooltip, setShowTooltip] = useState(false);
+const ItemCard = ({ item, onEquip, onDecompile, equipped = false, selected = false, onClick }) => {
   if (!item) return null;
 
   return (
-    <div className="relative" onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
-      <div className={`inventory-slot filled border-2 ${small ? "w-10 h-10" : "w-14 h-14"}`}
-        style={{ borderColor: getRarityColor(item.rarity) }} data-testid={`item-${item.id}`}>
-        <div className="text-center">
-          <Cpu size={small ? 16 : 20} style={{ color: getRarityColor(item.rarity) }} />
-          <div className="font-mono text-[8px] mt-0.5" style={{ color: getRarityColor(item.rarity) }}>{item.ilvl}</div>
+    <div onClick={onClick} 
+      className={`item-card cursor-pointer p-2 border-l-4 transition-all hover:bg-[var(--surface-highlight)] 
+        ${selected ? "bg-[var(--surface-highlight)] ring-1 ring-[var(--secondary)]" : ""}`}
+      style={{ borderLeftColor: couleurRarete(item.rarete) }}
+      data-testid={`item-${item.id}`}>
+      <div className="flex items-center justify-between">
+        <div className="flex-1 min-w-0">
+          <div className="font-bold text-sm truncate" style={{ color: couleurRarete(item.rarete) }}>
+            {item.nom}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <span>{item.slot_icon} {item.slot_nom}</span>
+            <span>•</span>
+            <span>iLvl {item.ilvl}</span>
+          </div>
+        </div>
+        <div className="text-right text-xs">
+          <div className="font-mono" style={{ color: couleurRarete(item.rarete) }}>{nomRarete(item.rarete)}</div>
+          <div className="text-[var(--text-secondary)]">S: {item.stabilite}/30</div>
         </div>
       </div>
-
-      {showTooltip && (
-        <div className="item-tooltip absolute left-full ml-2 top-0 w-72 p-4 z-50 border" style={{ borderColor: getRarityColor(item.rarity) }}>
-          <div className="font-bold mb-1 text-sm" style={{ color: getRarityColor(item.rarity) }}>{item.name}</div>
-          <div className="font-mono text-xs text-[var(--text-secondary)] mb-3">
-            {getRarityName(item.rarity)} • iLvl {item.ilvl} • Req. Niv {item.req_level || 1}
-          </div>
-          
-          <div className="space-y-1 mb-3">
-            <div className="stat-row">
-              <span className="stat-label text-[var(--primary)]">{item.base_stat?.toUpperCase()}</span>
-              <span className="stat-value">+{item.base_value}</span>
-            </div>
-            {item.affixes?.map((affix, i) => (
-              <div key={i} className="stat-row">
-                <span className="stat-label text-[var(--secondary)]">{affix.name}</span>
-                <span className="stat-value">+{affix.value?.toFixed(1)}{affix.fmt === "%" ? "%" : ""}</span>
-              </div>
-            ))}
-          </div>
-
-          {!equipped && (
-            <div className="flex gap-2">
-              <button onClick={() => onEquip?.(item)} className="btn-terminal text-xs flex-1 py-1" data-testid={`equip-${item.id}`}>ÉQUIPER</button>
-              <button onClick={() => onSalvage?.(item)} className="btn-terminal-danger text-xs flex-1 py-1" data-testid={`salvage-${item.id}`}>RECYCLER</button>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };
 
-// ==================== GAME DASHBOARD ====================
+// ==================== ITEM TOOLTIP (Style Idle Hacking) ====================
 
-const GameDashboard = () => {
+const ItemTooltip = ({ item, onEquip, onDecompile, canEquip = true }) => {
+  if (!item) return null;
+
+  return (
+    <div className="item-tooltip-panel bg-[var(--surface)] border border-[var(--border)] p-4 w-80" style={{ borderTopColor: couleurRarete(item.rarete), borderTopWidth: 3 }}>
+      {/* Header */}
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <div className="text-xs text-[var(--text-secondary)] uppercase">ACTUELLEMENT ÉQUIPÉ</div>
+          <div className="font-bold text-lg" style={{ color: couleurRarete(item.rarete) }}>{item.nom}</div>
+        </div>
+        <span className="px-2 py-0.5 text-xs font-bold rounded" style={{ backgroundColor: couleurRarete(item.rarete), color: "#000" }}>
+          {nomRarete(item.rarete).toUpperCase()}
+        </span>
+      </div>
+
+      {/* Info */}
+      <div className="text-xs text-[var(--text-secondary)] space-y-1 mb-3">
+        <div>{item.slot_icon} {item.slot_nom}</div>
+        <div>Niveau Item: {item.ilvl} (Ratio: {item.ratio})</div>
+        <div>Niveau Requis: {item.niveau_requis}</div>
+        <div>Stabilité: {item.stabilite} / 30</div>
+      </div>
+
+      {/* Stat Implicite */}
+      <div className="border-t border-[var(--border)] pt-3 mb-3">
+        <div className="text-[var(--primary)] text-sm font-bold">
+          +{item.stat_implicite?.valeur?.toFixed(1)}{item.stat_implicite?.fmt === "%" ? "%" : ""} {item.stat_implicite?.name}
+        </div>
+      </div>
+
+      {/* Affixes */}
+      {item.affixes?.length > 0 && (
+        <div className="space-y-1 mb-4">
+          {item.affixes.map((af, i) => (
+            <div key={i} className="text-sm">
+              <span className="text-[var(--secondary)]">{af.name} (T{af.tier})</span>
+              <span className="text-white ml-1">+{af.valeur?.toFixed(2)}{af.fmt === "%" ? "%" : ""}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Boutons */}
+      <div className="space-y-2">
+        {canEquip && (
+          <button onClick={() => onEquip?.(item)} className="btn-terminal w-full text-xs py-2" data-testid={`equip-btn-${item.id}`}>
+            ÉQUIPER
+          </button>
+        )}
+        <button onClick={() => onDecompile?.(item)} className="btn-terminal-danger w-full text-xs py-2" data-testid={`decompile-btn-${item.id}`}>
+          DÉCOMPILER
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ==================== MAIN DASHBOARD ====================
+
+const Dashboard = () => {
   const { user, logout } = useAuth();
-  const { player, setPlayer, zones, refreshPlayer } = useGame();
-  const [activeTab, setActiveTab] = useState("combat");
+  const { joueur, zones, slots, refresh } = useGame();
+  const [activeMenu, setActiveMenu] = useState("intrusion");
+  const [combatActif, setCombatActif] = useState(false);
   const [combatLog, setCombatLog] = useState([]);
-  const [combatActive, setCombatActive] = useState(false);
-  const [currentEnemy, setCurrentEnemy] = useState(null);
+  const [ennemi, setEnnemi] = useState(null);
   const [localKills, setLocalKills] = useState(0);
-  const [localDamage, setLocalDamage] = useState(0);
+  const [localDmg, setLocalDmg] = useState(0);
   const [localStreak, setLocalStreak] = useState(0);
-  const syncIntervalRef = useRef(null);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const syncRef = useRef(null);
   const navigate = useNavigate();
 
-  // Combat loop côté client
+  // Combat loop
   useEffect(() => {
-    if (!combatActive || !player) return;
+    if (!combatActif || !joueur) return;
 
-    const stats = player.stats || {};
-    const zone = zones[player.current_zone] || zones[0];
-    const attackSpeed = 1000 / Math.max(0.5, stats.spd || 1);
+    const stats = joueur.stats || {};
+    const zone = zones[joueur.zone_actuelle] || zones[0];
+    const spd = Math.max(0.3, stats.spd || 1);
 
-    const combatTick = () => {
-      setCurrentEnemy(prev => {
-        let enemy = prev;
-        if (!enemy || enemy.hp <= 0) {
-          // Générer nouvel ennemi
-          const hpScale = 1 + (player.level - 1) * 0.15 + player.current_zone * 0.5;
-          const hp = Math.max(10, Math.floor(zone.hp_base * hpScale));
-          const isBoss = (localKills + player.kills) % 30 === 29;
-          enemy = {
-            name: isBoss ? `⚠ BOSS — Sentinelle ${zone.name}` : `Drone ${zone.name}`,
-            hp: isBoss ? hp * 10 : hp,
-            max_hp: isBoss ? hp * 10 : hp,
-            is_boss: isBoss
-          };
+    const tick = () => {
+      setEnnemi(prev => {
+        let e = prev;
+        if (!e || e.hp <= 0) {
+          const scale = 1 + (joueur.niveau - 1) * 0.12 + joueur.zone_actuelle * 0.4;
+          const hp = Math.max(50, Math.floor(zone.hp_base * scale));
+          const isBoss = (localKills + joueur.kills) % 25 === 24;
+          e = { nom: isBoss ? `⚠ BOSS — Agent ${zone.name}` : `Drone ${zone.name}`, hp: isBoss ? hp * 15 : hp, hp_max: isBoss ? hp * 15 : hp, boss: isBoss };
         }
 
-        // Calcul dégâts
         const atk = stats.atk || 10;
-        const crit = Math.min(90, stats.crit || 5);
+        const crit = Math.min(80, stats.crit || 5);
         const critDmg = stats.crit_dmg || 150;
         const isCrit = Math.random() * 100 < crit;
-        let dmg = Math.floor(atk * (0.85 + Math.random() * 0.3) * (isCrit ? critDmg / 100 : 1));
-        
-        enemy.hp -= dmg;
-        setLocalDamage(d => d + dmg);
+        let dmg = Math.floor(atk * (0.9 + Math.random() * 0.2) * (isCrit ? critDmg / 100 : 1));
 
-        // Log
-        const logEntry = {
+        e.hp -= dmg;
+        setLocalDmg(d => d + dmg);
+
+        setCombatLog(prev => [{
           id: Date.now() + Math.random(),
-          text: isCrit ? `CRITIQUE ! ${formatNumber(dmg)} dégâts !` : `${formatNumber(dmg)} dégâts`,
-          type: isCrit ? "crit" : "damage"
-        };
-        setCombatLog(prev => [logEntry, ...prev].slice(0, 30));
+          text: isCrit ? `CRITIQUE! ${fmt(dmg)} dégâts` : `${fmt(dmg)} dégâts`,
+          type: isCrit ? "crit" : "dmg"
+        }, ...prev].slice(0, 25));
 
-        if (enemy.hp <= 0) {
+        if (e.hp <= 0) {
           setLocalKills(k => k + 1);
           setLocalStreak(s => s + 1);
-          
-          const xpGain = Math.floor(zone.xp * (1 + (stats.xp_bonus || 0) / 100) * (enemy.is_boss ? 10 : 1));
-          const crGain = Math.floor(zone.cr * (1 + (stats.cr_bonus || 0) / 100) * (enemy.is_boss ? 10 : 1));
-          
+          const xp = Math.floor(zone.xp * (1 + (stats.bonus_xp || 0) / 100) * (e.boss ? 15 : 1));
+          const cr = Math.floor(zone.cr * (1 + (stats.bonus_cr || 0) / 100) * (e.boss ? 15 : 1));
           setCombatLog(prev => [
-            { id: Date.now() + 1, text: `${enemy.name} vaincu !`, type: "xp" },
-            { id: Date.now() + 2, text: `+${formatNumber(xpGain)} XP | +${formatNumber(crGain)} CR`, type: "xp" },
+            { id: Date.now() + 1, text: `> INTRUSION RÉUSSIE`, type: "success" },
+            { id: Date.now() + 2, text: `${e.nom}`, type: "enemy" },
+            { id: Date.now() + 3, text: `+${fmt(xp)} XP | +${fmt(cr)} CR`, type: "reward" },
             ...prev
-          ].slice(0, 30));
-
+          ].slice(0, 25));
           return null;
         }
-
-        return { ...enemy };
+        return { ...e };
       });
     };
 
-    const interval = setInterval(combatTick, attackSpeed);
+    const interval = setInterval(tick, 1000 / spd);
     return () => clearInterval(interval);
-  }, [combatActive, player, zones, localKills]);
+  }, [combatActif, joueur, zones, localKills]);
 
-  // Sync avec serveur toutes les 5 secondes
+  // Sync
   useEffect(() => {
-    if (!combatActive) return;
-
-    syncIntervalRef.current = setInterval(async () => {
-      if (localKills > 0 || localDamage > 0) {
+    if (!combatActif) return;
+    syncRef.current = setInterval(async () => {
+      if (localKills > 0 || localDmg > 0) {
         try {
-          const response = await axios.post(`${API}/player/combat-sync`, {
-            kills: localKills,
-            damage: localDamage,
-            is_boss: false,
-            streak: localStreak
-          });
-          
-          if (response.data.leveled) {
-            toast.success(`Niveau ${response.data.leveled} atteint !`);
-          }
-          if (response.data.drops?.length > 0) {
-            response.data.drops.forEach(item => {
-              toast.success(`Loot: ${item.name}`);
-              setCombatLog(prev => [{ id: Date.now(), text: `LOOT: ${item.name}`, type: "loot" }, ...prev].slice(0, 30));
+          const res = await axios.post(`${API}/joueur/sync-combat`, { kills: localKills, damage: localDmg, streak: localStreak });
+          if (res.data.niveau_up) toast.success(`Niveau ${res.data.niveau_up} atteint !`);
+          if (res.data.drops?.length > 0) {
+            res.data.drops.forEach(d => {
+              toast.success(`Loot: ${d.nom}`);
+              setCombatLog(prev => [{ id: Date.now(), text: `LOOT: ${d.nom}`, type: "loot" }, ...prev].slice(0, 25));
             });
           }
-          
           setLocalKills(0);
-          setLocalDamage(0);
-          await refreshPlayer();
-        } catch (err) {
-          console.error("Sync error:", err);
-        }
+          setLocalDmg(0);
+          await refresh();
+        } catch (e) { console.error(e); }
       }
     }, 5000);
+    return () => clearInterval(syncRef.current);
+  }, [combatActif, localKills, localDmg, localStreak, refresh]);
 
-    return () => clearInterval(syncIntervalRef.current);
-  }, [combatActive, localKills, localDamage, localStreak, refreshPlayer]);
-
-  // Sync final quand on arrête le combat
   const stopCombat = async () => {
-    setCombatActive(false);
-    if (localKills > 0 || localDamage > 0) {
+    setCombatActif(false);
+    if (localKills > 0 || localDmg > 0) {
       try {
-        await axios.post(`${API}/player/combat-sync`, { kills: localKills, damage: localDamage, streak: localStreak });
+        await axios.post(`${API}/joueur/sync-combat`, { kills: localKills, damage: localDmg, streak: localStreak });
         setLocalKills(0);
-        setLocalDamage(0);
-        await refreshPlayer();
-      } catch (err) {
-        console.error("Final sync error:", err);
-      }
+        setLocalDmg(0);
+        await refresh();
+      } catch (e) { console.error(e); }
     }
   };
 
-  const handleChangeZone = async (zoneId) => {
+  const changerZone = async (id) => {
     await stopCombat();
     try {
-      await axios.post(`${API}/player/change-zone?zone_id=${zoneId}`);
-      setCurrentEnemy(null);
+      await axios.post(`${API}/joueur/changer-zone?zone_id=${id}`);
+      setEnnemi(null);
       setLocalStreak(0);
       setCombatLog([]);
-      await refreshPlayer();
-      toast.success(`Zone: ${zones[zoneId].name}`);
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Erreur changement zone");
-    }
+      await refresh();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
-  const handleEquip = async (item) => {
+  const equiper = async (item) => {
     try {
-      await axios.post(`${API}/player/equip`, { item_id: item.id });
-      await refreshPlayer();
-      toast.success(`${item.name} équipé`);
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Erreur équipement");
-    }
+      await axios.post(`${API}/joueur/equiper`, { item_id: item.id });
+      await refresh();
+      setSelectedItem(null);
+      toast.success(`${item.nom} équipé`);
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
-  const handleSalvage = async (item) => {
+  const desequiper = async (slot) => {
     try {
-      const response = await axios.post(`${API}/player/salvage?item_id=${item.id}`);
-      await refreshPlayer();
-      toast.success(`Recyclé: +${formatNumber(response.data.cr_gain)} CR`);
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Erreur recyclage");
-    }
+      await axios.post(`${API}/joueur/desequiper?slot=${slot}`);
+      await refresh();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
-  const handleSalvageBulk = async (rarity) => {
+  const decompiler = async (item) => {
     try {
-      const response = await axios.post(`${API}/player/salvage-bulk?rarity=${rarity}`);
-      await refreshPlayer();
-      toast.success(`${response.data.salvaged} items recyclés: +${formatNumber(response.data.cr_gain)} CR`);
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Erreur recyclage");
-    }
+      const res = await axios.post(`${API}/joueur/decompiler?item_id=${item.id}`);
+      await refresh();
+      setSelectedItem(null);
+      toast.success(`+${fmt(res.data.credits)} CR | +${res.data.chips} Chips`);
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
-  const handleUnequip = async (slot) => {
+  const decompilerMasse = async (rarete) => {
     try {
-      await axios.post(`${API}/player/unequip?slot=${slot}`);
-      await refreshPlayer();
-      toast.success("Item déséquipé");
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Erreur déséquipement");
-    }
+      const res = await axios.post(`${API}/joueur/decompiler-masse?rarete=${rarete}`);
+      await refresh();
+      toast.success(`${res.data.decompiles} items: +${fmt(res.data.credits)} CR`);
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
   const handleLogout = async () => {
@@ -541,329 +504,375 @@ const GameDashboard = () => {
     navigate("/auth");
   };
 
-  if (!player) return null;
+  if (!joueur) return null;
 
-  const currentZone = zones[player.current_zone] || zones[0];
-  const stats = player.stats || {};
+  const stats = joueur.stats || {};
+  const zone = zones[joueur.zone_actuelle] || zones[0];
+  const invParSlot = {};
+  joueur.inventaire?.forEach(i => {
+    if (!invParSlot[i.slot]) invParSlot[i.slot] = [];
+    invParSlot[i.slot].push(i);
+  });
 
   return (
-    <div className="min-h-screen bg-[var(--background)]">
-      {/* Header */}
-      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-4">
-            <h1 className="text-lg font-bold text-glow-primary">NEXUS BREACH</h1>
-            <div className="font-mono text-xs">
-              <span className="text-[var(--text-secondary)]">OPÉRATEUR:</span>{" "}
-              <span className="text-[var(--secondary)]">{player.username}</span>
-              {player.prestige > 0 && <span className="text-[var(--accent-warning)] ml-2">★{player.prestige}</span>}
+    <div className="min-h-screen bg-[var(--background)] flex">
+      {/* SIDEBAR */}
+      <aside className="w-48 bg-[var(--surface)] border-r border-[var(--border)] flex flex-col">
+        {/* User Info */}
+        <div className="p-4 border-b border-[var(--border)]">
+          <div className="text-xs text-[var(--text-secondary)] mb-1">[ - ] INFO OPÉRATEUR</div>
+          <div className="font-bold text-sm">{joueur.pseudo}</div>
+          <div className="mt-2 space-y-1 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[var(--text-secondary)]">CLASSE:</span>
+              <span className="text-[var(--secondary)]">{joueur.classe}</span>
             </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1 font-mono text-xs">
-              <Coins size={14} className="text-[var(--accent-warning)]" />
-              <span className="text-[var(--accent-warning)]">{formatNumber(player.credits)}</span>
+            <div className="xp-bar-track h-2 mt-1">
+              <div className="xp-bar-fill" style={{ width: `${(joueur.xp / joueur.xp_prochain) * 100}%` }} />
             </div>
-            <div className="flex items-center gap-1 font-mono text-xs">
-              <Diamond size={14} className="text-[var(--secondary)]" />
-              <span className="text-[var(--secondary)]">{player.gems || 0}</span>
-            </div>
-            <button onClick={handleLogout} className="text-[var(--text-secondary)] hover:text-[var(--accent-danger)]" data-testid="logout-btn">
-              <SignOut size={18} />
-            </button>
+            <div className="text-[var(--text-secondary)]">XP: {fmt(joueur.xp)} / {fmt(joueur.xp_prochain)}</div>
           </div>
         </div>
-        
-        <nav className="flex px-4 border-t border-[var(--border)] overflow-x-auto">
+
+        {/* Menu */}
+        <div className="p-3">
+          <div className="text-xs text-[var(--text-secondary)] mb-2">[ - ] MENU</div>
           {[
-            { id: "combat", label: "COMBAT", icon: <Sword size={14} /> },
-            { id: "inventory", label: "INVENTAIRE", icon: <Package size={14} /> },
-            { id: "guild", label: "GUILDE", icon: <Users size={14} /> },
+            { id: "intrusion", label: "INTRUSION", icon: <Crosshair size={14} /> },
+            { id: "inventaire", label: "INVENTAIRE", icon: <Package size={14} /> },
+            { id: "syndicat", label: "SYNDICAT", icon: <Users size={14} /> },
             { id: "events", label: "ÉVÉNEMENTS", icon: <Clock size={14} /> },
-            { id: "leaderboard", label: "CLASSEMENT", icon: <Trophy size={14} /> }
-          ].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              className={`nav-tab flex items-center gap-1.5 whitespace-nowrap ${activeTab === tab.id ? "active" : ""}`}
-              data-testid={`nav-${tab.id}`}>
-              {tab.icon} {tab.label}
+            { id: "classement", label: "CLASSEMENT", icon: <Trophy size={14} /> },
+          ].map(m => (
+            <button key={m.id} onClick={() => setActiveMenu(m.id)}
+              className={`w-full text-left px-3 py-2 text-xs font-mono flex items-center gap-2 transition-colors
+                ${activeMenu === m.id ? "bg-[var(--primary)] text-black" : "text-[var(--text-secondary)] hover:text-white hover:bg-[var(--surface-highlight)]"}`}
+              data-testid={`menu-${m.id}`}>
+              {m.icon} {m.label}
             </button>
           ))}
-        </nav>
-      </header>
+        </div>
 
-      <main className="p-4">
-        {activeTab === "combat" && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-            {/* Stats */}
-            <div className="card-terminal p-4">
-              <h3 className="text-sm font-bold mb-3 flex items-center gap-2">
-                <GameController size={16} className="text-[var(--secondary)]" />
-                STATISTIQUES
-              </h3>
-              
-              <div className="mb-3">
-                <div className="flex justify-between mb-1">
-                  <span className="font-mono text-xs text-[var(--text-secondary)]">NIVEAU {player.level}</span>
-                  <span className="font-mono text-xs text-[var(--secondary)]">{formatNumber(player.xp)}/{formatNumber(player.xp_to_next)}</span>
-                </div>
-                <div className="xp-bar-track">
-                  <div className="xp-bar-fill" style={{ width: `${(player.xp / player.xp_to_next) * 100}%` }} />
-                </div>
-              </div>
+        {/* Richesse */}
+        <div className="mt-auto p-4 border-t border-[var(--border)]">
+          <div className="text-xs text-[var(--text-secondary)] mb-2">RICHESSE</div>
+          <div className="space-y-1 text-xs">
+            <div className="flex justify-between"><span className="text-[var(--text-secondary)]">CRÉDITS:</span><span className="text-[var(--accent-warning)]">{fmt(joueur.credits)}</span></div>
+            <div className="flex justify-between"><span className="text-[var(--text-secondary)]">CHIPS:</span><span className="text-[var(--secondary)]">{fmt(joueur.chips)}</span></div>
+            <div className="flex justify-between"><span className="text-[var(--text-secondary)]">HACKCOIN:</span><span className="text-[var(--primary)]">{joueur.hackcoin}</span></div>
+          </div>
+        </div>
 
-              <div className="space-y-0.5 text-xs">
-                {[
-                  ["ATK", stats.atk, "var(--accent-danger)"],
-                  ["DEF", stats.def, "var(--secondary)"],
-                  ["HP", stats.hp, "var(--primary)"],
-                  ["SPD", stats.spd, "var(--accent-warning)"],
-                  ["CRIT", stats.crit, "var(--accent-danger)"],
-                  ["CRIT DMG", stats.crit_dmg, "var(--accent-danger)"],
-                ].map(([label, value, color]) => (
-                  <div key={label} className="stat-row">
-                    <span className="stat-label">{label}</span>
-                    <span className="stat-value" style={{ color }}>{typeof value === "number" ? (value < 10 ? value.toFixed(1) : Math.round(value)) : 0}</span>
-                  </div>
-                ))}
-              </div>
+        <button onClick={handleLogout} className="p-3 text-[var(--text-secondary)] hover:text-[var(--accent-danger)] text-xs flex items-center gap-2 border-t border-[var(--border)]">
+          <SignOut size={14} /> DÉCONNEXION
+        </button>
+      </aside>
 
-              <div className="mt-3 pt-3 border-t border-[var(--border)] space-y-0.5 text-xs">
-                <div className="stat-row"><span className="stat-label">KILLS</span><span className="stat-value">{formatNumber(player.kills + localKills)}</span></div>
-                <div className="stat-row"><span className="stat-label">STREAK</span><span className="stat-value text-[var(--accent-warning)]">{localStreak}</span></div>
-                <div className="stat-row"><span className="stat-label">BOSS KILLS</span><span className="stat-value">{player.boss_kills || 0}</span></div>
+      {/* MAIN CONTENT */}
+      <main className="flex-1 flex flex-col overflow-hidden">
+        {/* Stats Header */}
+        <header className="bg-[var(--surface)] border-b border-[var(--border)] p-3">
+          <div className="text-xs text-[var(--text-secondary)] mb-2">[ - ] STATS OPÉRATEUR</div>
+          <div className="grid grid-cols-4 gap-6">
+            <div>
+              <div className="text-xs text-[var(--text-secondary)] mb-1">RICHESSE</div>
+              <div className="grid grid-cols-2 gap-x-4 text-xs">
+                <div className="flex justify-between"><span>CRÉDITS:</span><span className="text-[var(--accent-warning)]">{fmt(joueur.credits)}</span></div>
+                <div className="flex justify-between"><span>CHIPS:</span><span className="text-[var(--secondary)]">{fmt(joueur.chips)}</span></div>
               </div>
             </div>
-
-            {/* Combat */}
-            <div className="lg:col-span-2 card-terminal p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold flex items-center gap-2">
-                  <span className="text-lg">{currentZone.icon}</span> {currentZone.name}
-                </h3>
-                <button onClick={() => combatActive ? stopCombat() : setCombatActive(true)}
-                  className={`btn-terminal text-xs ${combatActive ? "btn-terminal-danger" : ""}`}
-                  data-testid="combat-toggle-btn">
-                  {combatActive ? <><Stop size={14} /> ARRÊTER</> : <><Play size={14} /> DÉMARRER</>}
-                </button>
+            <div>
+              <div className="text-xs text-[var(--text-secondary)] mb-1">RESSOURCES</div>
+              <div className="grid grid-cols-2 gap-x-4 text-xs">
+                <div className="flex justify-between"><span>SNIPPETS:</span><span className="text-[var(--primary)]">{fmt(joueur.ressources?.snippets || 0)}</span></div>
+                <div className="flex justify-between"><span>CYCLES:</span><span className="text-[var(--secondary)]">{fmt(joueur.ressources?.cycles || 0)}</span></div>
               </div>
+            </div>
+            <div>
+              <div className="text-xs text-[var(--text-secondary)] mb-1">HACKING</div>
+              <div className="grid grid-cols-2 gap-x-4 text-xs">
+                <div className="flex justify-between"><span>NIVEAU:</span><span className="text-[var(--accent-warning)]">{joueur.niveau}</span></div>
+                <div className="flex justify-between"><span>EQUIP LVL:</span><span className="text-[var(--secondary)]">{Math.floor((joueur.inventaire?.reduce((a, i) => a + i.ilvl, 0) || 0) / Math.max(1, joueur.inventaire?.length || 1))}</span></div>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-[var(--text-secondary)] mb-1">ACTIVITÉS</div>
+              <div className="grid grid-cols-2 gap-x-4 text-xs">
+                <div className="flex justify-between"><span>KILLS:</span><span className="text-[var(--accent-danger)]">{fmt(joueur.kills + localKills)}</span></div>
+                <div className="flex justify-between"><span>STREAK:</span><span className="text-[var(--primary)]">{localStreak}</span></div>
+              </div>
+            </div>
+          </div>
+        </header>
 
-              {/* Ennemi */}
-              <div className="combat-area bg-[var(--surface-highlight)] p-6 mb-4 min-h-[150px] flex items-center justify-center relative scanlines">
-                {currentEnemy ? (
-                  <div className="text-center z-20">
-                    <Skull size={48} className="text-[var(--accent-danger)] mx-auto mb-2" weight="duotone" />
-                    <h4 className="text-lg font-bold text-glow-danger mb-2">{currentEnemy.name}</h4>
-                    <div className="w-40 mx-auto">
-                      <div className="boss-health-track h-4">
-                        <div className="boss-health-fill" style={{ width: `${Math.max(0, (currentEnemy.hp / currentEnemy.max_hp) * 100)}%` }} />
+        {/* Content Area */}
+        <div className="flex-1 overflow-auto p-4">
+          {activeMenu === "intrusion" && (
+            <div className="grid grid-cols-3 gap-4 h-full">
+              {/* Zone Selection */}
+              <div className="card-terminal p-4">
+                <div className="text-xs text-[var(--text-secondary)] mb-3">INTRUSION RÉSEAU</div>
+                <div className="space-y-2">
+                  {zones.map(z => (
+                    <div key={z.id} onClick={() => changerZone(z.id)}
+                      className={`zone-card p-3 cursor-pointer border-l-2 ${joueur.zone_actuelle === z.id ? "border-l-[var(--primary)] bg-[var(--surface-highlight)]" : "border-l-transparent"}`}
+                      data-testid={`zone-${z.id}`}>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <div className="font-bold text-sm">{z.name}</div>
+                          <div className="text-xs text-[var(--text-secondary)]">{z.desc}</div>
+                        </div>
+                        <span className="text-xs text-[var(--text-secondary)]">Nv{z.tier * 100}+</span>
                       </div>
-                      <div className="font-mono text-xs mt-1 text-[var(--accent-danger)]">
-                        {formatNumber(Math.max(0, currentEnemy.hp))} / {formatNumber(currentEnemy.max_hp)}
+                      <div className="mt-2 text-xs">
+                        <span className="text-[var(--accent-warning)]">RARETÉ: {z.bonus_rarete}x</span>
+                        <span className="ml-3 text-[var(--primary)]">CRÉDITS: {z.bonus_cr}x</span>
                       </div>
+                      {joueur.zone_actuelle === z.id && <div className="text-xs text-[var(--primary)] mt-1">> ACTIF</div>}
                     </div>
-                  </div>
-                ) : (
-                  <div className="text-[var(--text-secondary)] font-mono text-sm z-20">
-                    {combatActive ? "[ RECHERCHE CIBLE... ]" : "[ COMBAT DÉSACTIVÉ ]"}
-                  </div>
-                )}
-              </div>
-
-              {/* Log */}
-              <div className="combat-log bg-[var(--surface-highlight)] p-3 h-32 overflow-y-auto">
-                {combatLog.length === 0 ? (
-                  <div className="text-[var(--text-secondary)] text-xs">[ EN ATTENTE DE DONNÉES ]</div>
-                ) : (
-                  combatLog.map(entry => (
-                    <div key={entry.id} className={`combat-log-entry log-${entry.type} text-xs mb-0.5`}>{">"} {entry.text}</div>
-                  ))
-                )}
-              </div>
-
-              {/* Zones */}
-              <div className="mt-4">
-                <h4 className="font-mono text-xs text-[var(--text-secondary)] mb-2 tracking-[0.2em]">ZONES</h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  {zones.map(zone => (
-                    <button key={zone.id} onClick={() => handleChangeZone(zone.id)}
-                      className={`zone-card card-terminal p-2 text-left ${player.current_zone === zone.id ? "active" : ""}`}
-                      data-testid={`zone-${zone.id}`}>
-                      <div className="font-bold text-xs flex items-center gap-1">
-                        <span>{zone.icon}</span> {zone.name}
-                      </div>
-                      <div className="font-mono text-[10px] text-[var(--text-secondary)]">XP: {zone.xp} | CR: {zone.cr}</div>
-                    </button>
                   ))}
                 </div>
               </div>
-            </div>
 
-            {/* Équipement */}
-            <div className="card-terminal p-4">
-              <h3 className="text-sm font-bold mb-3 flex items-center gap-2">
-                <Shield size={16} className="text-[var(--primary)]" />
-                ÉQUIPEMENT
-              </h3>
-              
-              <div className="space-y-2">
-                {Object.entries(player.equipment || {}).map(([slot, item]) => (
-                  <div key={slot} className="flex items-center gap-2">
-                    <div className="font-mono text-[10px] text-[var(--text-secondary)] w-16 uppercase">{slot}</div>
-                    {item ? (
-                      <div className="flex items-center gap-1 flex-1">
-                        <ItemCard item={item} equipped small />
-                        <button onClick={() => handleUnequip(slot)} className="text-[var(--accent-danger)] hover:text-white" data-testid={`unequip-${slot}`}>
-                          <X size={12} />
-                        </button>
+              {/* Combat Status */}
+              <div className="card-terminal p-4 flex flex-col">
+                <div className="flex justify-between items-center mb-3">
+                  <div className="text-xs text-[var(--text-secondary)]">STATUT COMBAT</div>
+                  <button onClick={() => combatActif ? stopCombat() : setCombatActif(true)}
+                    className={`btn-terminal text-xs ${combatActif ? "btn-terminal-danger" : ""}`}
+                    data-testid="combat-toggle">
+                    {combatActif ? <><Stop size={12} /> STOP</> : <><Play size={12} /> START</>}
+                  </button>
+                </div>
+
+                {/* Enemy */}
+                <div className="flex-1 bg-[var(--surface-highlight)] p-4 mb-3 flex items-center justify-center">
+                  {ennemi ? (
+                    <div className="text-center w-full">
+                      <div className="text-lg font-bold mb-2 text-glow-danger">{ennemi.nom}</div>
+                      <div className="boss-health-track h-4 mb-1">
+                        <div className="boss-health-fill" style={{ width: `${Math.max(0, (ennemi.hp / ennemi.hp_max) * 100)}%` }} />
                       </div>
-                    ) : (
-                      <div className="inventory-slot empty w-10 h-10"><span className="text-[var(--text-secondary)] text-xs">—</span></div>
-                    )}
-                  </div>
-                ))}
+                      <div className="text-xs text-[var(--accent-danger)]">{fmt(Math.max(0, ennemi.hp))} / {fmt(ennemi.hp_max)}</div>
+                    </div>
+                  ) : (
+                    <div className="text-[var(--text-secondary)] text-sm">{combatActif ? "Recherche cible..." : "Combat inactif"}</div>
+                  )}
+                </div>
+
+                {/* Combat Log */}
+                <div className="text-xs text-[var(--text-secondary)] mb-1">JOURNAL COMBAT</div>
+                <div className="combat-log bg-[var(--surface-highlight)] p-2 flex-1 overflow-y-auto min-h-[150px]">
+                  {combatLog.map(l => (
+                    <div key={l.id} className={`text-xs mb-0.5 ${l.type === "crit" ? "text-[var(--accent-warning)]" : l.type === "success" ? "text-[var(--primary)]" : l.type === "loot" ? "text-[var(--accent-warning)]" : l.type === "reward" ? "text-[var(--secondary)]" : "text-[var(--text-secondary)]"}`}>
+                      {l.text}
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* Ressources */}
-              <div className="mt-4 pt-4 border-t border-[var(--border)]">
-                <h4 className="font-mono text-xs text-[var(--text-secondary)] mb-2">RESSOURCES</h4>
+              {/* Combat Stats */}
+              <div className="card-terminal p-4">
+                <div className="text-xs text-[var(--text-secondary)] mb-3">STATS COMBAT</div>
                 <div className="space-y-1 text-xs">
-                  <div className="stat-row"><span className="stat-label">Data Shards</span><span className="stat-value">{formatNumber(player.resources?.data_shards || 0)}</span></div>
-                  <div className="stat-row"><span className="stat-label">Crypto Bits</span><span className="stat-value">{formatNumber(player.resources?.crypto_bits || 0)}</span></div>
-                  <div className="stat-row"><span className="stat-label">Net Packets</span><span className="stat-value">{formatNumber(player.resources?.net_packets || 0)}</span></div>
+                  {[
+                    ["Attaque", stats.atk, "var(--accent-danger)"],
+                    ["Défense", stats.def, "var(--secondary)"],
+                    ["PV Max", stats.hp, "var(--primary)"],
+                    ["Vitesse ATK", stats.spd, "var(--accent-warning)"],
+                    ["Chance Crit", stats.crit, "var(--accent-danger)"],
+                    ["Dégâts Crit", stats.crit_dmg, "var(--accent-warning)"],
+                    ["Pénétration", stats.pen, "var(--secondary)"],
+                    ["Évasion", stats.evasion, "var(--primary)"],
+                    ["Vol de Vie", stats.vol_vie, "var(--accent-danger)"],
+                    ["Régénération", stats.regen, "var(--primary)"],
+                    ["Barrière", stats.barriere, "var(--secondary)"],
+                    ["Épines", stats.epines, "var(--accent-warning)"],
+                  ].map(([label, val, color]) => (
+                    <div key={label} className="flex justify-between">
+                      <span className="text-[var(--text-secondary)]">{label}</span>
+                      <span style={{ color }}>{typeof val === "number" ? (val < 10 ? val.toFixed(2) : Math.round(val)) : 0}{label.includes("%") ? "%" : ""}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-[var(--border)]">
+                  <div className="text-xs text-[var(--text-secondary)] mb-2">BONUS RESSOURCES</div>
+                  <div className="space-y-1 text-xs">
+                    <div className="flex justify-between"><span>Bonus XP:</span><span className="text-[var(--primary)]">+{stats.bonus_xp || 0}%</span></div>
+                    <div className="flex justify-between"><span>Bonus Crédits:</span><span className="text-[var(--accent-warning)]">+{stats.bonus_cr || 0}%</span></div>
+                    <div className="flex justify-between"><span>Taux Drop:</span><span className="text-[var(--secondary)]">+{stats.taux_drop || 0}%</span></div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {activeTab === "inventory" && (
-          <div className="card-terminal p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold flex items-center gap-2">
-                <Package size={16} className="text-[var(--secondary)]" />
-                INVENTAIRE ({player.inventory?.length || 0}/200)
-              </h3>
-              <div className="flex gap-2">
-                <button onClick={() => handleSalvageBulk("JUNK")} className="btn-terminal text-xs py-1 px-2">
-                  <Recycle size={12} /> Rebuts
-                </button>
-                <button onClick={() => handleSalvageBulk("COMMON")} className="btn-terminal text-xs py-1 px-2">
-                  <Recycle size={12} /> Communs
-                </button>
+          {activeMenu === "inventaire" && (
+            <div className="grid grid-cols-3 gap-4 h-full">
+              {/* Equipped */}
+              <div className="card-terminal p-4">
+                <div className="text-xs text-[var(--text-secondary)] mb-3">LOGICIELS ÉQUIPÉS</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(slots).map(([key, slot]) => {
+                    const item = joueur.equipement?.[key];
+                    return (
+                      <div key={key} onClick={() => item && setSelectedItem(item)}
+                        className={`p-3 border cursor-pointer transition-all hover:border-[var(--secondary)] 
+                          ${item ? "" : "opacity-50"}`}
+                        style={{ borderColor: item ? couleurRarete(item.rarete) : "var(--border)" }}>
+                        <div className="text-xs text-[var(--text-secondary)] uppercase mb-1">{slot.name}</div>
+                        {item ? (
+                          <>
+                            <div className="text-sm font-bold truncate" style={{ color: couleurRarete(item.rarete) }}>{item.nom.split(" ")[0]}</div>
+                            <div className="text-xs text-[var(--text-secondary)]">iLvl {item.ilvl}</div>
+                            <button onClick={(e) => { e.stopPropagation(); desequiper(key); }} className="text-xs text-[var(--accent-danger)] mt-1">
+                              <Lock size={10} /> Retirer
+                            </button>
+                          </>
+                        ) : (
+                          <div className="text-xs text-[var(--text-secondary)]">— Vide —</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Inventory */}
+              <div className="card-terminal p-4">
+                <div className="flex justify-between items-center mb-3">
+                  <div className="text-xs text-[var(--text-secondary)]">INVENTAIRE ({joueur.inventaire?.length || 0}/100)</div>
+                  <div className="flex gap-1">
+                    <button onClick={() => decompilerMasse("REBUT")} className="btn-terminal text-[10px] px-2 py-1">AUTO-DÉCOMP REBUT</button>
+                    <button onClick={() => decompilerMasse("COMMUN")} className="btn-terminal text-[10px] px-2 py-1">COMMUN</button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 max-h-[500px] overflow-y-auto">
+                  {Object.entries(invParSlot).map(([slotKey, items]) => (
+                    <div key={slotKey}>
+                      <div className="text-xs text-[var(--text-secondary)] py-1 flex items-center gap-1 cursor-pointer">
+                        <CaretDown size={10} /> {slots[slotKey]?.name || slotKey} ({items.length})
+                      </div>
+                      <div className="space-y-1">
+                        {items.map(item => (
+                          <ItemCard key={item.id} item={item} selected={selectedItem?.id === item.id}
+                            onClick={() => setSelectedItem(item)} />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {joueur.inventaire?.length === 0 && (
+                    <div className="text-center py-8 text-[var(--text-secondary)]">Inventaire vide</div>
+                  )}
+                </div>
+              </div>
+
+              {/* Item Detail */}
+              <div>
+                {selectedItem ? (
+                  <ItemTooltip item={selectedItem} onEquip={equiper} onDecompile={decompiler}
+                    canEquip={selectedItem.niveau_requis <= joueur.niveau && joueur.inventaire?.some(i => i.id === selectedItem.id)} />
+                ) : (
+                  <div className="card-terminal p-4 text-center text-[var(--text-secondary)]">
+                    <Package size={48} className="mx-auto mb-4 opacity-50" />
+                    <p>Sélectionnez un item pour voir les détails</p>
+                  </div>
+                )}
               </div>
             </div>
-            
-            {player.inventory?.length > 0 ? (
-              <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
-                {player.inventory.map(item => (
-                  <ItemCard key={item.id} item={item} onEquip={handleEquip} onSalvage={handleSalvage} small />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12 text-[var(--text-secondary)]">
-                <Package size={48} className="mx-auto mb-4 opacity-50" />
-                <p>[ INVENTAIRE VIDE ]</p>
-              </div>
-            )}
-          </div>
-        )}
+          )}
 
-        {activeTab === "guild" && <GuildPanel />}
-        {activeTab === "events" && <EventsPanel />}
-        {activeTab === "leaderboard" && <LeaderboardPanel />}
+          {activeMenu === "syndicat" && <SyndicatPanel />}
+          {activeMenu === "events" && <EventsPanel />}
+          {activeMenu === "classement" && <ClassementPanel />}
+        </div>
       </main>
     </div>
   );
 };
 
-// ==================== GUILD PANEL ====================
+// ==================== SYNDICAT PANEL ====================
 
-const GuildPanel = () => {
-  const { player, refreshPlayer } = useGame();
-  const [guild, setGuild] = useState(null);
-  const [guilds, setGuilds] = useState([]);
+const SyndicatPanel = () => {
+  const { joueur, refresh } = useGame();
+  const [guilde, setGuilde] = useState(null);
+  const [guildes, setGuildes] = useState([]);
   const [creating, setCreating] = useState(false);
-  const [guildName, setGuildName] = useState("");
+  const [nom, setNom] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { fetchGuildData(); }, [player?.guild_id]);
+  useEffect(() => {
+    const fetch = async () => {
+      setLoading(true);
+      try {
+        if (joueur?.guilde_id) {
+          const res = await axios.get(`${API}/guilde/moi`);
+          setGuilde(res.data.guilde);
+        } else {
+          const res = await axios.get(`${API}/guildes`);
+          setGuildes(res.data.guildes);
+        }
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
+    };
+    fetch();
+  }, [joueur?.guilde_id]);
 
-  const fetchGuildData = async () => {
-    setLoading(true);
+  const creer = async () => {
     try {
-      if (player?.guild_id) {
-        const response = await axios.get(`${API}/guild/my`);
-        setGuild(response.data.guild);
-      } else {
-        const response = await axios.get(`${API}/guilds`);
-        setGuilds(response.data.guilds);
-      }
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
-  };
-
-  const handleCreate = async () => {
-    try {
-      await axios.post(`${API}/guild/create`, { name: guildName });
-      await refreshPlayer();
-      await fetchGuildData();
+      await axios.post(`${API}/guilde/creer`, { nom });
+      await refresh();
       setCreating(false);
-      toast.success("Guilde créée !");
-    } catch (err) { toast.error(err.response?.data?.detail || "Erreur"); }
+      toast.success("Syndicat créé !");
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
-  const handleJoin = async (guildId) => {
+  const rejoindre = async (id) => {
     try {
-      await axios.post(`${API}/guild/join`, { guild_id: guildId });
-      await refreshPlayer();
-      await fetchGuildData();
-      toast.success("Guilde rejointe !");
-    } catch (err) { toast.error(err.response?.data?.detail || "Erreur"); }
+      await axios.post(`${API}/guilde/rejoindre?guilde_id=${id}`);
+      await refresh();
+      toast.success("Syndicat rejoint !");
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
-  const handleLeave = async () => {
+  const quitter = async () => {
     try {
-      await axios.post(`${API}/guild/leave`);
-      await refreshPlayer();
-      setGuild(null);
-      await fetchGuildData();
-      toast.success("Guilde quittée");
-    } catch (err) { toast.error(err.response?.data?.detail || "Erreur"); }
+      await axios.post(`${API}/guilde/quitter`);
+      await refresh();
+      setGuilde(null);
+      toast.success("Syndicat quitté");
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
   if (loading) return <div className="flex justify-center py-12"><div className="loading-spinner" /></div>;
 
-  if (guild) {
+  if (guilde) {
     return (
       <div className="card-terminal p-4">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex justify-between items-center mb-4">
           <div>
-            <h3 className="text-xl font-bold text-glow-secondary">[{guild.tag}] {guild.name}</h3>
-            <p className="text-[var(--text-secondary)] text-sm">{guild.description}</p>
+            <h3 className="text-xl font-bold text-glow-secondary">[{guilde.tag}] {guilde.nom}</h3>
+            <p className="text-[var(--text-secondary)] text-sm">{guilde.description}</p>
           </div>
-          <button onClick={handleLeave} className="btn-terminal-danger text-xs" data-testid="leave-guild-btn">QUITTER</button>
+          <button onClick={quitter} className="btn-terminal-danger text-xs">QUITTER</button>
         </div>
-
         <div className="grid grid-cols-4 gap-3 mb-4">
-          {[
-            ["NIVEAU", guild.level, "var(--primary)"],
-            ["MEMBRES", `${guild.members?.length || 0}/${guild.max_members}`, "var(--secondary)"],
-            ["DÉGÂTS", formatNumber(guild.total_damage || 0), "var(--accent-danger)"],
-            ["KILLS", formatNumber(guild.total_kills || 0), "var(--accent-warning)"]
-          ].map(([label, value, color]) => (
-            <div key={label} className="bg-[var(--surface-highlight)] p-3 text-center">
-              <div className="font-mono text-xs text-[var(--text-secondary)]">{label}</div>
-              <div className="text-lg font-bold" style={{ color }}>{value}</div>
+          {[["NIVEAU", guilde.niveau], ["MEMBRES", `${guilde.membres?.length}/${guilde.max_membres}`], 
+            ["DÉGÂTS", fmt(guilde.damage_total)], ["KILLS", fmt(guilde.kills_total)]].map(([l, v]) => (
+            <div key={l} className="bg-[var(--surface-highlight)] p-3 text-center">
+              <div className="text-xs text-[var(--text-secondary)]">{l}</div>
+              <div className="font-bold text-lg text-[var(--primary)]">{v}</div>
             </div>
           ))}
         </div>
-
-        <h4 className="font-mono text-xs text-[var(--text-secondary)] mb-2">MEMBRES</h4>
+        <div className="text-xs text-[var(--text-secondary)] mb-2">MEMBRES</div>
         <div className="space-y-1">
-          {guild.members_info?.map(member => (
-            <div key={member.user_id} className={`guild-member p-2 bg-[var(--surface-highlight)] flex justify-between ${member.role === "leader" ? "leader" : ""}`}>
-              <span className="font-bold text-sm">{member.username}</span>
-              <span className="font-mono text-xs text-[var(--text-secondary)]">Niv {member.level} • {member.role.toUpperCase()}</span>
+          {guilde.membres?.map(m => (
+            <div key={m.user_id} className="flex justify-between p-2 bg-[var(--surface-highlight)] text-xs">
+              <span>{m.pseudo}</span>
+              <span className="text-[var(--text-secondary)]">{m.role.toUpperCase()}</span>
             </div>
           ))}
         </div>
@@ -873,36 +882,31 @@ const GuildPanel = () => {
 
   return (
     <div className="card-terminal p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold flex items-center gap-2"><Users size={16} className="text-[var(--secondary)]" /> GUILDES</h3>
-        <button onClick={() => setCreating(true)} className="btn-terminal text-xs" data-testid="create-guild-btn">CRÉER UNE GUILDE</button>
+      <div className="flex justify-between items-center mb-4">
+        <div className="text-xs text-[var(--text-secondary)]">SYNDICATS DISPONIBLES</div>
+        <button onClick={() => setCreating(true)} className="btn-terminal text-xs">CRÉER UN SYNDICAT</button>
       </div>
-
       {creating && (
         <div className="mb-4 p-3 bg-[var(--surface-highlight)] border border-[var(--primary)]">
-          <input type="text" value={guildName} onChange={(e) => setGuildName(e.target.value)} className="input-terminal w-full mb-2" placeholder="Nom de la guilde (3-30 car.)" data-testid="guild-name-input" />
+          <input type="text" value={nom} onChange={(e) => setNom(e.target.value)} className="input-terminal w-full mb-2" placeholder="Nom du syndicat" />
           <div className="flex gap-2">
-            <button onClick={handleCreate} className="btn-terminal text-xs" data-testid="confirm-create-guild-btn">CRÉER</button>
+            <button onClick={creer} className="btn-terminal text-xs">CRÉER</button>
             <button onClick={() => setCreating(false)} className="btn-terminal-danger text-xs">ANNULER</button>
           </div>
         </div>
       )}
-
-      {guilds.length > 0 ? (
-        <div className="space-y-2">
-          {guilds.map(g => (
-            <div key={g.id} className="card-terminal p-3 flex items-center justify-between">
-              <div>
-                <div className="font-bold text-sm">[{g.tag}] {g.name}</div>
-                <div className="font-mono text-xs text-[var(--text-secondary)]">{g.member_count}/{g.max_members || 25} membres • Niveau {g.level}</div>
-              </div>
-              <button onClick={() => handleJoin(g.id)} className="btn-terminal-secondary text-xs" data-testid={`join-guild-${g.id}`}>REJOINDRE</button>
+      <div className="space-y-2">
+        {guildes.map(g => (
+          <div key={g.id} className="flex justify-between items-center p-3 bg-[var(--surface-highlight)]">
+            <div>
+              <div className="font-bold">[{g.tag}] {g.nom}</div>
+              <div className="text-xs text-[var(--text-secondary)]">{g.nb_membres} membres • Niv {g.niveau}</div>
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-8 text-[var(--text-secondary)]"><Users size={48} className="mx-auto mb-4 opacity-50" /><p>[ AUCUNE GUILDE ]</p></div>
-      )}
+            <button onClick={() => rejoindre(g.id)} className="btn-terminal-secondary text-xs">REJOINDRE</button>
+          </div>
+        ))}
+        {guildes.length === 0 && <div className="text-center py-8 text-[var(--text-secondary)]">Aucun syndicat</div>}
+      </div>
     </div>
   );
 };
@@ -910,148 +914,115 @@ const GuildPanel = () => {
 // ==================== EVENTS PANEL ====================
 
 const EventsPanel = () => {
-  const { player, refreshPlayer } = useGame();
+  const { joueur, refresh } = useGame();
   const [event, setEvent] = useState(null);
-  const [nextEvent, setNextEvent] = useState(null);
-  const [timeRemaining, setTimeRemaining] = useState(0);
+  const [prochain, setProchain] = useState(null);
+  const [temps, setTemps] = useState(0);
   const [attacking, setAttacking] = useState(false);
 
   useEffect(() => {
-    fetchEvent();
-    const interval = setInterval(fetchEvent, 10000);
-    return () => clearInterval(interval);
+    const fetch = async () => {
+      try {
+        const res = await axios.get(`${API}/events/actuel`);
+        setEvent(res.data.event);
+        setProchain(res.data.prochain);
+        setTemps(res.data.temps_restant || res.data.temps_avant || 0);
+      } catch (e) { console.error(e); }
+    };
+    fetch();
+    const int = setInterval(fetch, 15000);
+    return () => clearInterval(int);
   }, []);
 
   useEffect(() => {
-    if (timeRemaining <= 0) return;
-    const interval = setInterval(() => setTimeRemaining(prev => Math.max(0, prev - 1)), 1000);
-    return () => clearInterval(interval);
-  }, [timeRemaining]);
+    if (temps <= 0) return;
+    const int = setInterval(() => setTemps(t => Math.max(0, t - 1)), 1000);
+    return () => clearInterval(int);
+  }, [temps]);
 
-  const fetchEvent = async () => {
-    try {
-      const response = await axios.get(`${API}/events/current`);
-      setEvent(response.data.event);
-      setNextEvent(response.data.next_event);
-      setTimeRemaining(response.data.time_remaining || response.data.time_until_next || 0);
-    } catch (err) { console.error(err); }
-  };
-
-  const handleAttack = async () => {
+  const attaquer = async () => {
     if (!event || attacking) return;
     setAttacking(true);
     try {
-      const damage = (player?.stats?.atk || 10) * 100;
-      const response = await axios.post(`${API}/events/attack`, { event_id: event.event_id, damage });
-      
-      if (response.data.defeated) {
-        toast.success("BOSS VAINCU !");
-      } else {
-        toast.success(`${formatNumber(response.data.damage)} dégâts infligés !`);
-      }
-      await fetchEvent();
-    } catch (err) { toast.error(err.response?.data?.detail || "Erreur attaque"); }
+      const dmg = (joueur?.stats?.atk || 10) * 150;
+      const res = await axios.post(`${API}/events/attaquer`, { event_id: event.event_id, damage: dmg });
+      if (res.data.vaincu) toast.success("BOSS VAINCU !");
+      else toast.success(`${fmt(res.data.damage)} dégâts !`);
+      const ev = await axios.get(`${API}/events/actuel`);
+      setEvent(ev.data.event);
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
     finally { setAttacking(false); }
   };
 
-  const handleClaim = async () => {
-    try {
-      const response = await axios.post(`${API}/events/claim?event_id=${event.event_id}`);
-      toast.success(`Récompense: +${formatNumber(response.data.cr_reward)} CR + ${response.data.item.name}`);
-      await refreshPlayer();
-      await fetchEvent();
-    } catch (err) { toast.error(err.response?.data?.detail || "Erreur réclamation"); }
-  };
-
-  const formatTime = (seconds) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-  };
+  const fmtTime = (s) => `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 
   return (
     <div className="card-terminal p-4">
-      <h3 className="text-sm font-bold mb-4 flex items-center gap-2"><Clock size={16} className="text-[var(--accent-warning)]" /> ÉVÉNEMENTS MONDIAUX</h3>
-
+      <div className="text-xs text-[var(--text-secondary)] mb-3">[ - ] ÉVÉNEMENT COMMUNAUTAIRE</div>
       {event ? (
         <div className="bg-[var(--surface-highlight)] p-4 border border-[var(--accent-danger)]">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex justify-between items-start mb-4">
             <div>
-              <h4 className="text-xl font-bold text-glow-danger">{event.name}</h4>
-              <p className="text-[var(--text-secondary)] text-sm">{event.desc}</p>
+              <h4 className="text-xl font-bold text-glow-danger">{event.nom}</h4>
+              <p className="text-sm text-[var(--text-secondary)]">{event.desc}</p>
             </div>
             <div className="text-right">
-              <div className="font-mono text-xs text-[var(--text-secondary)]">TEMPS RESTANT</div>
-              <div className="text-xl font-bold text-[var(--accent-warning)]">{formatTime(timeRemaining)}</div>
+              <div className="text-xs text-[var(--text-secondary)]">Temps Restant</div>
+              <div className="text-xl font-bold text-[var(--accent-warning)]">{fmtTime(temps)}</div>
             </div>
           </div>
-
           <div className="mb-4">
-            <div className="flex justify-between mb-1">
-              <span className="font-mono text-xs text-[var(--text-secondary)]">BOSS HP</span>
-              <span className="font-mono text-xs text-[var(--accent-danger)]">{formatNumber(event.hp)} / {formatNumber(event.max_hp)}</span>
+            <div className="flex justify-between text-xs mb-1">
+              <span>Niveau</span>
+              <span className="text-[var(--accent-danger)]">{fmt(event.hp)} / {fmt(event.hp_max)}</span>
             </div>
-            <div className="boss-health-track h-6">
-              <div className="boss-health-fill" style={{ width: `${(event.hp / event.max_hp) * 100}%` }} />
+            <div className="boss-health-track h-5">
+              <div className="boss-health-fill" style={{ width: `${(event.hp / event.hp_max) * 100}%` }} />
             </div>
+            <div className="text-xs text-center text-[var(--text-secondary)] mt-1">{Math.round((1 - event.hp / event.hp_max) * 100)}%</div>
           </div>
-
-          {event.hp > 0 ? (
-            <button onClick={handleAttack} disabled={attacking} className="btn-terminal-danger w-full" data-testid="attack-boss-btn">
-              {attacking ? "[ ATTAQUE... ]" : "[ ATTAQUER LE BOSS ]"}
-            </button>
-          ) : (
-            <button onClick={handleClaim} className="btn-terminal w-full" data-testid="claim-reward-btn">
-              [ RÉCLAMER RÉCOMPENSE ]
-            </button>
-          )}
-
+          <button onClick={attaquer} disabled={attacking || event.hp <= 0} className="btn-terminal-danger w-full">
+            {event.hp <= 0 ? "BOSS VAINCU" : attacking ? "ATTAQUE..." : "ATTAQUER LE BOSS"}
+          </button>
           {event.contributions?.length > 0 && (
             <div className="mt-4">
-              <h5 className="font-mono text-xs text-[var(--text-secondary)] mb-2">TOP CONTRIBUTEURS</h5>
-              <div className="space-y-1">
-                {event.contributions.sort((a, b) => b.damage - a.damage).slice(0, 5).map((contrib, i) => (
-                  <div key={contrib.user_id} className="flex justify-between p-2 bg-[var(--surface)] text-xs">
-                    <span><span className={`leaderboard-rank rank-${i + 1}`}>#{i + 1}</span> {contrib.username}</span>
-                    <span className="font-mono text-[var(--accent-danger)]">{formatNumber(contrib.damage)} DMG</span>
-                  </div>
-                ))}
-              </div>
+              <div className="text-xs text-[var(--text-secondary)] mb-2">TOP CONTRIBUTEURS</div>
+              {event.contributions.sort((a, b) => b.damage - a.damage).slice(0, 5).map((c, i) => (
+                <div key={c.user_id} className="flex justify-between text-xs p-1">
+                  <span className={i === 0 ? "text-[var(--accent-warning)]" : ""}>#{i + 1} {c.pseudo}</span>
+                  <span className="text-[var(--accent-danger)]">{fmt(c.damage)} DMG</span>
+                </div>
+              ))}
             </div>
           )}
         </div>
       ) : (
-        <div className="text-center py-8">
-          <Clock size={48} className="mx-auto mb-4 text-[var(--text-secondary)] opacity-50" />
-          <p className="text-[var(--text-secondary)] mb-2">[ AUCUN ÉVÉNEMENT ACTIF ]</p>
-          {nextEvent && (
-            <p className="font-mono text-sm text-[var(--secondary)]">Prochain: {nextEvent.name} dans {formatTime(timeRemaining)}</p>
-          )}
+        <div className="text-center py-12 text-[var(--text-secondary)]">
+          <Clock size={48} className="mx-auto mb-4 opacity-50" />
+          <p>Aucun événement actif</p>
+          {prochain && <p className="text-sm text-[var(--secondary)] mt-2">Prochain: {prochain.name} dans {fmtTime(temps)}</p>}
         </div>
       )}
     </div>
   );
 };
 
-// ==================== LEADERBOARD PANEL ====================
+// ==================== CLASSEMENT PANEL ====================
 
-const LeaderboardPanel = () => {
-  const [tab, setTab] = useState("players");
-  const [players, setPlayers] = useState([]);
-  const [guilds, setGuilds] = useState([]);
+const ClassementPanel = () => {
+  const [tab, setTab] = useState("joueurs");
+  const [joueurs, setJoueurs] = useState([]);
+  const [guildes, setGuildes] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetch = async () => {
       setLoading(true);
       try {
-        const [p, g] = await Promise.all([
-          axios.get(`${API}/leaderboard/players`),
-          axios.get(`${API}/leaderboard/guilds`)
-        ]);
-        setPlayers(p.data.players);
-        setGuilds(g.data.guilds);
-      } catch (err) { console.error(err); }
+        const [j, g] = await Promise.all([axios.get(`${API}/classement/joueurs`), axios.get(`${API}/classement/guildes`)]);
+        setJoueurs(j.data.joueurs);
+        setGuildes(g.data.guildes);
+      } catch (e) { console.error(e); }
       finally { setLoading(false); }
     };
     fetch();
@@ -1061,57 +1032,43 @@ const LeaderboardPanel = () => {
 
   return (
     <div className="card-terminal p-4">
-      <div className="flex items-center gap-4 mb-4">
-        <Trophy size={20} className="text-[var(--accent-warning)]" />
-        <h3 className="text-sm font-bold">CLASSEMENT</h3>
-      </div>
-
+      <div className="text-xs text-[var(--text-secondary)] mb-3">[ - ] CLASSEMENTS</div>
       <div className="flex gap-2 mb-4">
-        <button onClick={() => setTab("players")} className={`nav-tab ${tab === "players" ? "active" : ""}`} data-testid="leaderboard-players-tab">JOUEURS</button>
-        <button onClick={() => setTab("guilds")} className={`nav-tab ${tab === "guilds" ? "active" : ""}`} data-testid="leaderboard-guilds-tab">GUILDES</button>
+        <button onClick={() => setTab("joueurs")} className={`nav-tab ${tab === "joueurs" ? "active" : ""}`}>OPÉRATEURS</button>
+        <button onClick={() => setTab("guildes")} className={`nav-tab ${tab === "guildes" ? "active" : ""}`}>SYNDICATS</button>
       </div>
-
-      {tab === "players" && (
-        <div className="space-y-1">
-          {players.map((p, i) => (
-            <div key={i} className="leaderboard-row flex items-center justify-between p-2 bg-[var(--surface-highlight)] text-sm">
-              <div className="flex items-center gap-3">
-                <span className={`leaderboard-rank w-6 text-center rank-${i + 1}`}>#{i + 1}</span>
-                <div>
-                  <div className="font-bold">{p.username} {p.prestige > 0 && <span className="text-[var(--accent-warning)]">★{p.prestige}</span>}</div>
-                  <div className="font-mono text-xs text-[var(--text-secondary)]">{p.class}</div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="font-bold text-[var(--primary)]">Niv {p.level}</div>
-                <div className="font-mono text-xs text-[var(--text-secondary)]">{formatNumber(p.kills)} kills</div>
+      <div className="space-y-1">
+        {tab === "joueurs" && joueurs.map((j, i) => (
+          <div key={i} className="flex justify-between items-center p-2 bg-[var(--surface-highlight)] text-sm">
+            <div className="flex items-center gap-3">
+              <span className={`font-bold w-6 ${i === 0 ? "text-[var(--accent-warning)]" : i === 1 ? "text-gray-400" : i === 2 ? "text-orange-600" : ""}`}>#{i + 1}</span>
+              <div>
+                <div className="font-bold">{j.pseudo}</div>
+                <div className="text-xs text-[var(--text-secondary)]">{j.classe}</div>
               </div>
             </div>
-          ))}
-          {players.length === 0 && <div className="text-center py-8 text-[var(--text-secondary)]">[ AUCUNE DONNÉE ]</div>}
-        </div>
-      )}
-
-      {tab === "guilds" && (
-        <div className="space-y-1">
-          {guilds.map((g, i) => (
-            <div key={i} className="leaderboard-row flex items-center justify-between p-2 bg-[var(--surface-highlight)] text-sm">
-              <div className="flex items-center gap-3">
-                <span className={`leaderboard-rank w-6 text-center rank-${i + 1}`}>#{i + 1}</span>
-                <div>
-                  <div className="font-bold">[{g.tag}] {g.name}</div>
-                  <div className="font-mono text-xs text-[var(--text-secondary)]">{g.member_count} membres</div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="font-bold text-[var(--accent-danger)]">{formatNumber(g.total_damage)} DMG</div>
-                <div className="font-mono text-xs text-[var(--text-secondary)]">Niveau {g.level}</div>
+            <div className="text-right">
+              <div className="font-bold text-[var(--primary)]">Niv {j.niveau}</div>
+              <div className="text-xs text-[var(--text-secondary)]">{fmt(j.kills)} kills</div>
+            </div>
+          </div>
+        ))}
+        {tab === "guildes" && guildes.map((g, i) => (
+          <div key={i} className="flex justify-between items-center p-2 bg-[var(--surface-highlight)] text-sm">
+            <div className="flex items-center gap-3">
+              <span className={`font-bold w-6 ${i === 0 ? "text-[var(--accent-warning)]" : ""}`}>#{i + 1}</span>
+              <div>
+                <div className="font-bold">[{g.tag}] {g.nom}</div>
+                <div className="text-xs text-[var(--text-secondary)]">{g.nb_membres} membres</div>
               </div>
             </div>
-          ))}
-          {guilds.length === 0 && <div className="text-center py-8 text-[var(--text-secondary)]">[ AUCUNE DONNÉE ]</div>}
-        </div>
-      )}
+            <div className="text-right">
+              <div className="font-bold text-[var(--accent-danger)]">{fmt(g.damage_total)} DMG</div>
+              <div className="text-xs text-[var(--text-secondary)]">Niv {g.niveau}</div>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
@@ -1120,25 +1077,22 @@ const LeaderboardPanel = () => {
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  const { player, loading: gameLoading } = useGame();
+  const { joueur, loading: gameLoading } = useGame();
 
   if (loading || gameLoading) {
     return (
       <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="loading-spinner mx-auto mb-4" />
-          <p className="font-mono text-[var(--text-secondary)]">[ CHARGEMENT... ]</p>
-        </div>
+        <div className="loading-spinner" />
       </div>
     );
   }
 
   if (!user) return <Navigate to="/auth" replace />;
-  if (!player) return <CharacterCreation />;
+  if (!joueur) return <ChoixClasse />;
   return children;
 };
 
-// ==================== MAIN APP ====================
+// ==================== APP ====================
 
 function App() {
   return (
@@ -1147,11 +1101,11 @@ function App() {
         <AuthProvider>
           <GameProvider>
             <Toaster position="top-right" toastOptions={{
-              style: { background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "Azeret Mono, monospace" }
+              style: { background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "Azeret Mono" }
             }} />
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
-              <Route path="/game" element={<ProtectedRoute><GameDashboard /></ProtectedRoute>} />
+              <Route path="/game" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/" element={<Navigate to="/game" replace />} />
             </Routes>
           </GameProvider>
