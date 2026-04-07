@@ -1,4 +1,4 @@
-# NEXUS BREACH - Idle RPG Cyberpunk (v2)
+# NEXUS BREACH - Idle RPG Cyberpunk (v3)
 
 ## Problem Statement
 Créer un jeu idle RPG cyberpunk entièrement en FRANÇAIS avec:
@@ -8,78 +8,89 @@ Créer un jeu idle RPG cyberpunk entièrement en FRANÇAIS avec:
 - Items uniques avec stats et grades/raretés
 - Jeu solo ou coop (guildes)
 - Événements à heures fixes avec boss mondial
-- 6 classes au lieu de 5
-- Sélection de classe DIRECTE au clic (sans bouton)
-
-## User Choices (v2)
-- Interface 100% FRANÇAIS
-- 6 Classes: Breacher, Guardian, Phantom, Cipher, Netrunner, Architect
-- Sélection directe au clic sans bouton "Créer"
-- Plus de zones, stats, raretés, ressources
+- 6 classes (Briseur, Gardien, Fantôme, Chiffreur, Coureur, Architecte) sélection directe au clic
+- Interface "Idle Hacking" avec sidebar, stats détaillées, farming
+- Évolution d'items (coût et pourcentage de réussite)
+- Farming de ressources (Code, Compute, Mine, Sniff)
+- Système de succès (achievements)
+- Contrats/quêtes journaliers
+- Mécaniques avancées de Syndicat (taxes sur gains, boosts basés sur trésorerie)
 
 ## Architecture
 
 ### Backend (FastAPI + MongoDB)
 - **Auth**: JWT cookies, bcrypt
-- **6 Classes**: Breacher, Guardian, Phantom, Cipher, Netrunner, Architect
-- **8 Zones**: Sous-Réseau Alpha → Vide Numérique ∞
+- **6 Classes**: Briseur, Gardien, Fantôme, Chiffreur, Coureur, Architecte
+- **8 Zones**: Serveur PME → Vide Numérique (infini)
 - **7 Raretés**: Rebut → Mythique
-- **6 Slots équipement**: Core, Shield, Neural, Crypto, Daemon, Exploit
-- **15 Affixes possibles**: ATK, DEF, SPD, CRIT, CRIT_DMG, HP, REGEN, PEN, XP_BONUS, CR_BONUS, EVASION, THORNS, BARRIER, LIFESTEAL, DROP_RATE
-- **Guildes**: Création, membres, officers, logs
-- **4 Boss mondiaux**: Heures fixes (0h, 3h, 6h, 9h, 12h, 15h, 18h, 21h UTC)
-- **Ressources**: Data Shards, Crypto Bits, Net Packets
+- **8 Slots équipement**: Charge Utile, Pare-feu, Analyseur, Coque, Pilote, Routeur, Daemon, Noyau
+- **15 Affixes possibles**: ATK, DEF, HP, SPD, CRIT, CRIT_DMG, PEN, EVASION, VOL_VIE, REGEN, BARRIERE, EPINES, BONUS_XP, BONUS_CR, TAUX_DROP
+- **Guildes**: Création, membres, officiers, taxes, boosts trésorerie
+- **4 Boss mondiaux**: Heures fixes rotatifs (0h/12h, 6h/18h, 3h/15h, 9h/21h UTC)
+- **4 Activités Farming**: Codage (snippets), Calcul (cycles), Minage (hashes), Sniff (packets)
+- **Succès**: 6 catégories (combat, collecte, equipement, economie, progression, contrats)
+- **Contrats journaliers**: 4 contrats/jour avec objectifs variables
+- **Évolution d'items**: Coût + chance de réussite décroissante
 - **Prestige**: Reset niveau 100 avec bonus permanents
 
 ### Frontend (React + Tailwind)
 - Page Auth FR: Connexion/Inscription
-- Sélection classe: Clic direct sans bouton
-- Dashboard: Combat auto, stats, équipement, zones
-- Inventaire: Recyclage individuel et en masse
-- Guilde: Création, membres, stats
-- Événements: Boss mondial avec timer
-- Classement: Joueurs et guildes
+- Sélection classe: Clic direct sur carte
+- Dashboard avec sidebar 8 menus:
+  1. INTRUSION - Combat auto, zones, stats
+  2. INVENTAIRE - Équipement, inventaire, amélioration d'items, décompilation
+  3. FARMING - 4 activités avec start/stop, niveaux, XP
+  4. CONTRATS - Quêtes journalières avec progression et récompenses
+  5. SUCCÈS - Catégories de réalisations avec barres de progression
+  6. SYNDICAT - Guildes avec taxes, boosts trésorerie
+  7. ÉVÉNEMENTS - Boss mondial avec timer
+  8. CLASSEMENT - Top joueurs et guildes
 
-## What's Been Implemented (April 7, 2026)
+## What's Been Implemented
 
-### V2 Features ✅
-- 6 classes cyberpunk avec stats uniques
-- Interface 100% français
+### V1 (Initial) ✅
+- Auth (register/login/logout)
+- 6 classes cyberpunk
+- Combat auto-idle
+- 8 zones de difficulté
+- 7 raretés d'items
+- Inventaire et équipement
+
+### V2 (UI Redesign) ✅
+- Interface "Idle Hacking" avec sidebar
+- 100% français
 - Sélection classe directe au clic
-- 8 zones de difficulté croissante
-- 7 raretés d'items (Rebut → Mythique)
-- 15 affixes possibles sur les items
-- Combat côté client avec sync serveur
-- Système de recyclage (individuel + masse)
-- 4 événements mondiaux rotatifs
-- Ressources passives (Data Shards, Crypto Bits, Net Packets)
-- Système de prestige (niveau 100)
-- Guildes avec logs d'activité
+- Décompilation individuelle et en masse
+
+### V3 (New Features - April 7, 2026) ✅
+- Backend: Évolution d'items, farming, succès, contrats, taxes/boosts guilde
+- Frontend: FarmingPanel, ContratsPanel, SuccesPanel
+- Frontend: ItemTooltip avec section amélioration (coût, chance %)
+- Frontend: SyndicatPanel avec taxes, trésorerie, et achat de boosts
+- Fix: ProtectedRoute re-fetch joueur après login
 
 ## Test Credentials
-- Email: operateur@nexus.fr / Password: nexus123 (BREACHER)
-- Email: test@nexus.com / Password: test123
+- Email: hacker@pro.fr / Password: hack123 (BRISEUR, Pseudo: HackerPro)
 
-## Test Results
-- Backend: 88.5% (23/26 tests)
+## Test Results (V3)
+- Backend: 100% (17/17 tests)
 - Frontend: 100% (tous les tests passent)
 
 ## Prioritized Backlog
 
 ### P1 (Prochaine Phase)
+- Événements mondiaux (World Boss) - vérifier UI complète et interactions
 - Arbre de talents avec talent_pts
 - Crafting d'items avec ressources
-- Chat de guilde
-- Quêtes journalières
 
 ### P2 (Moyen terme)
 - PvP arena
 - Pet/companion
-- Enchantments
+- Chat de guilde
 - Auction house
 
 ### P3 (Long terme)
 - Sons et musique
-- Animations de combat
-- Mode sombre/clair
+- Animations de combat améliorées
 - Mobile PWA
+- Mode sombre/clair (toggle)
