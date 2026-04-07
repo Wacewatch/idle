@@ -1,0 +1,83 @@
+{
+  "summary": "Comprehensive testing of NEXUS BREACH V5 bug fixes completed. All 23 backend tests passed (100%). All frontend UI tests passed. Key fixes verified: 1) Hacking/combat no longer gives 422 errors, 2) All 4 farming activities (code, compute, mine, sniff) work correctly, 3) Player data migration for old activity keys (codage->code, calcul->compute, minage->mine) working, 4) Hardware categories reorganized with resource multipliers in Ressources category (+5% per level), 5) Events attack endpoint returns xp_gain and cr_gain, 6) Syndicat page loads without crash.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Farming Panel",
+        "issues": ["Activity display names show French names (Codage, Calcul, Minage, Sniff) but API uses English keys (code, compute, mine, sniff) - this is intentional for French UI"]
+      }
+    ]
+  },
+
+  "passed_tests": [
+    "Login with hacker@pro.fr / hack123 - SUCCESS",
+    "GET /api/joueur returns player with migrated activity keys (code, compute, mine, sniff) - SUCCESS",
+    "POST /api/joueur/sync-combat works without 422 error - SUCCESS",
+    "Combat returns non-zero xp_gain and cr_gain - SUCCESS",
+    "Combat returns resource gains (res_snippets, res_cycles, res_hashes, res_packets) - SUCCESS",
+    "POST /api/joueur/activite/toggle works for 'code' activity - SUCCESS",
+    "POST /api/joueur/activite/toggle works for 'compute' activity - SUCCESS",
+    "POST /api/joueur/activite/toggle works for 'mine' activity - SUCCESS",
+    "POST /api/joueur/activite/toggle works for 'sniff' activity - SUCCESS",
+    "Invalid activity 'codage' returns 400 error - SUCCESS",
+    "GET /api/joueur/activite/status returns all 4 activities - SUCCESS",
+    "GET /api/joueur/contrats returns 6 contracts - SUCCESS",
+    "POST /api/joueur/contrats/activer activates contract - SUCCESS",
+    "GET /api/joueur/hardware returns 3 categories (ressources, combat, richesse) - SUCCESS",
+    "Ressources category has multiplier modules (multi_snippets, multi_cycles, multi_hashes, multi_packets) with +5% per level - SUCCESS",
+    "Richesse category has XP/Loot modules (alimentation, filtre_loot, amplificateur, power_supply) - SUCCESS",
+    "Hardware upgrade endpoint works - SUCCESS",
+    "GET /api/joueur/succes returns tiers and chip_mult - SUCCESS",
+    "GET /api/guildes returns guild list without crash - SUCCESS",
+    "GET /api/guilde/moi returns player's guild - SUCCESS",
+    "GET /api/events/actuel returns event data - SUCCESS",
+    "POST /api/events/attaquer returns xp_gain and cr_gain - SUCCESS",
+    "Farming + combat sync works together (auto-collection) - SUCCESS",
+    "UI: HACKING panel with combat toggle and animated terminal - SUCCESS",
+    "UI: FARMING panel with all 4 activity toggles - SUCCESS",
+    "UI: HARDWARE panel with 3 categories and upgrade buttons - SUCCESS",
+    "UI: SYNDICAT panel loads without errors - SUCCESS",
+    "UI: CONTRATS panel with 6 contracts and activation buttons - SUCCESS",
+    "UI: SUCCES panel with chip multiplier display - SUCCESS"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_nexus_breach_v5.py",
+    "/app/test_reports/pytest/pytest_results_v5.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [],
+
+  "updated_files": [
+    "/app/backend/tests/test_nexus_breach_v5.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (23/23 tests passed)",
+    "frontend": "100% (All UI and integration tests passed)"
+  },
+
+  "test_credentials": {
+    "email": "hacker@pro.fr",
+    "password": "hack123",
+    "character": "HackerPro (BRISEUR class, Level 2)",
+    "guild": "[RED] Red Hot Chili Gamers"
+  },
+
+  "seed_data_creation": "None - used existing test user",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+
+  "context_for_next_testing_agent": "All V5 bug fixes verified and working: 1) Combat/hacking no longer gives 422 errors - sync-combat endpoint works correctly. 2) All 4 farming activities (code, compute, mine, sniff) can be toggled on/off. 3) Player data migration on GET /joueur converts old activity keys (codage->code, calcul->compute, minage->mine). 4) Hardware categories reorganized: Ressources has resource multipliers (Compilateur, Processeur, GPU, Carte Réseau) with +5% per level; Richesse & XP has XP/Loot modules. 5) Events attack endpoint returns xp_gain and cr_gain. 6) Syndicat page loads without crash. Test user hacker@pro.fr is member of [RED] guild. Backend test file at /app/backend/tests/test_nexus_breach_v5.py covers all bug fixes."
+}

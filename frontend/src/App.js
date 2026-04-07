@@ -1075,9 +1075,12 @@ const SyndicatPanel = () => {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const [g, list] = await Promise.all([axios.get(`${API}/guilde/moi`), axios.get(`${API}/guildes`)]);
-        setGuilde(g.data.guilde);
-        setGuildes(list.data.guildes);
+        const [g, list] = await Promise.all([
+          axios.get(`${API}/guilde/moi`).catch(() => ({ data: { guilde: null } })),
+          axios.get(`${API}/guildes`).catch(() => ({ data: { guildes: [] } }))
+        ]);
+        setGuilde(g.data.guilde || null);
+        setGuildes(list.data.guildes || []);
         if (g.data.guilde?.taxes) {
           setTaxCredits(g.data.guilde.taxes.credits || 5);
           setTaxXp(g.data.guilde.taxes.xp || 2);
@@ -1252,12 +1255,14 @@ const SyndicatPanel = () => {
 const EventsPanel = () => {
   const { refresh } = useGame();
   const [event, setEvent] = useState(null);
+  const [eventData, setEventData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetch = async () => {
       try {
         const res = await axios.get(`${API}/events/actuel`);
+        setEventData(res.data);
         setEvent(res.data.event);
       } catch { }
       finally { setLoading(false); }
@@ -1270,7 +1275,7 @@ const EventsPanel = () => {
   const attaquer = async () => {
     if (!event) return;
     try {
-      const res = await axios.post(`${API}/events/attaquer`, { event_id: event.id, damage: 50000 });
+      const res = await axios.post(`${API}/events/attaquer`, { event_id: event.event_id, damage: 50000 });
       toast.success(`${fmt(res.data.damage)} dégâts ! +${fmt(res.data.xp_gain)} XP +${fmt(res.data.cr_gain)} CR`);
       const updated = await axios.get(`${API}/events/actuel`);
       setEvent(updated.data.event);
@@ -1280,15 +1285,20 @@ const EventsPanel = () => {
 
   if (loading) return <div className="flex justify-center py-12"><div className="loading-spinner" /></div>;
 
-  if (!event) return (
-    <div className="card-terminal p-8 text-center">
-      <Clock size={48} className="mx-auto mb-4 text-[var(--text-secondary)]" />
-      <div className="text-xl font-bold mb-2">AUCUN ÉVÉNEMENT ACTIF</div>
-      <div className="text-[var(--text-secondary)]">Prochain événement bientôt...</div>
-    </div>
-  );
+  if (!event) {
+    const mins = eventData?.temps_avant ? Math.floor(eventData.temps_avant / 60) : 0;
+    return (
+      <div className="card-terminal p-8 text-center">
+        <Clock size={48} className="mx-auto mb-4 text-[var(--text-secondary)]" />
+        <div className="text-xl font-bold mb-2">AUCUN ÉVÉNEMENT ACTIF</div>
+        <div className="text-[var(--text-secondary)]">
+          {eventData?.prochain ? `Prochain: ${eventData.prochain.name} dans ~${Math.floor(mins / 60)}h ${mins % 60}m` : "Prochain événement bientôt..."}
+        </div>
+      </div>
+    );
+  }
 
-  const pctHp = Math.max(0, (event.hp_restant / event.hp_max) * 100);
+  const pctHp = Math.max(0, (event.hp / event.hp_max) * 100);
 
   return (
     <div className="card-terminal p-4">
@@ -1298,7 +1308,7 @@ const EventsPanel = () => {
       <div className="mb-4">
         <div className="flex justify-between text-xs mb-1">
           <span>HP</span>
-          <span>{fmt(event.hp_restant)} / {fmt(event.hp_max)}</span>
+          <span>{fmt(event.hp)} / {fmt(event.hp_max)}</span>
         </div>
         <div className="xp-bar-track h-4">
           <div className="h-full bg-[var(--accent-danger)] transition-all" style={{ width: `${pctHp}%` }} />

@@ -171,26 +171,30 @@ HARDWARE_MODULES = {
     "ressources": {
         "nom": "RESSOURCES",
         "modules": {
-            "alimentation": {"nom": "Alimentation", "desc": "XP Récolte", "effet": "+{val}% XP Récolte (+0.05%/Niv)", "base": 0.05, "par_niv": 0.05, "cout_type": "mixte"},
-            "filtre_loot": {"nom": "Filtre Loot", "desc": "Rareté Items", "effet": "+{val}% Rareté Items (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "mixte"},
-            "amplificateur": {"nom": "Amplificateur Drop", "desc": "Taux de Drop", "effet": "+{val}% Taux Drop (+0.5%/Niv)", "base": 1.0, "par_niv": 0.5, "cout_type": "mixte"},
+            "multi_snippets": {"nom": "Compilateur", "desc": "Multi Snippets", "effet": "+{val}% Snippets/min", "base": 5.0, "par_niv": 5.0, "cout_type": "mixte"},
+            "multi_cycles": {"nom": "Processeur", "desc": "Multi Cycles", "effet": "+{val}% Cycles/min", "base": 5.0, "par_niv": 5.0, "cout_type": "mixte"},
+            "multi_hashes": {"nom": "GPU", "desc": "Multi Hashes", "effet": "+{val}% Hashes/min", "base": 5.0, "par_niv": 5.0, "cout_type": "mixte"},
+            "multi_packets": {"nom": "Carte Réseau", "desc": "Multi Packets", "effet": "+{val}% Packets/min", "base": 5.0, "par_niv": 5.0, "cout_type": "mixte"},
         }
     },
     "combat": {
         "nom": "COMBAT",
         "modules": {
-            "scanner": {"nom": "Scan Vulnérabilité", "desc": "Chance Critique", "effet": "+{val}% Chance Crit (+0.1%/Niv)", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
-            "buffer": {"nom": "Buffer Overflow", "desc": "Dégâts Critiques", "effet": "+{val}% Dégâts Crit (+0.1%/Niv)", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
-            "overclock": {"nom": "Overclock", "desc": "Vitesse Attaque", "effet": "+{val}% Vitesse ATK (+0.1%/Niv)", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
-            "tracking": {"nom": "Algorithme Tracking", "desc": "Précision", "effet": "+{val}% Précision (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
-            "tor": {"nom": "Noeud Tor", "desc": "Évasion", "effet": "+{val}% Évasion (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
-            "encryption": {"nom": "Module Encryption", "desc": "Défense", "effet": "+{val}% Défense (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
+            "scanner": {"nom": "Scan Vulnérabilité", "desc": "Chance Critique", "effet": "+{val}% Chance Crit", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
+            "buffer": {"nom": "Buffer Overflow", "desc": "Dégâts Critiques", "effet": "+{val}% Dégâts Crit", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
+            "overclock": {"nom": "Overclock", "desc": "Vitesse Attaque", "effet": "+{val}% Vitesse ATK", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
+            "tracking": {"nom": "Tracking", "desc": "Précision", "effet": "+{val}% Précision", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
+            "tor": {"nom": "Noeud Tor", "desc": "Évasion", "effet": "+{val}% Évasion", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
+            "encryption": {"nom": "Encryption", "desc": "Défense", "effet": "+{val}% Défense", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
         }
     },
     "richesse": {
         "nom": "RICHESSE & XP",
         "modules": {
-            "power_supply": {"nom": "Bloc d'Alim", "desc": "XP Récolte", "effet": "x{val} XP Récolte (+0.05/Niv)", "base": 1.0, "par_niv": 0.05, "cout_type": "mixte"},
+            "alimentation": {"nom": "Alimentation", "desc": "XP Récolte", "effet": "+{val}% XP Récolte", "base": 0.05, "par_niv": 0.05, "cout_type": "mixte"},
+            "filtre_loot": {"nom": "Filtre Loot", "desc": "Rareté Items", "effet": "+{val}% Rareté Items", "base": 0.5, "par_niv": 0.5, "cout_type": "mixte"},
+            "amplificateur": {"nom": "Amplificateur Drop", "desc": "Taux de Drop", "effet": "+{val}% Taux Drop", "base": 1.0, "par_niv": 0.5, "cout_type": "mixte"},
+            "power_supply": {"nom": "Bloc d'Alim", "desc": "XP Récolte", "effet": "x{val} XP Récolte", "base": 1.0, "par_niv": 0.05, "cout_type": "mixte"},
         }
     },
 }
@@ -434,13 +438,52 @@ async def get_joueur(user: dict = Depends(get_user)):
     j = await db.joueurs.find_one({"user_id": user["_id"]}, {"_id": 0})
     if not j: return {"existe": False}
     
+    # Migration: fix old activity keys
+    acts = j.get("activites", {})
+    key_map = {"codage": "code", "calcul": "compute", "minage": "mine"}
+    migrated = False
+    for old_key, new_key in key_map.items():
+        if old_key in acts:
+            if new_key not in acts:
+                acts[new_key] = acts[old_key]
+            del acts[old_key]
+            migrated = True
+    # Ensure all 4 activities exist
+    for k in ACTIVITES.keys():
+        if k not in acts:
+            acts[k] = {"niveau": 1, "xp": 0, "xp_prochain": xp_activite(2), "active": False, "dernier_tick": None}
+            migrated = True
+    # Remove any extra keys that aren't valid
+    valid_keys = set(ACTIVITES.keys())
+    extra = [k for k in acts if k not in valid_keys]
+    for k in extra:
+        del acts[k]
+        migrated = True
+    if migrated:
+        await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"activites": acts}})
+        j["activites"] = acts
+    
+    # Migration: ensure new fields exist
+    updates = {}
+    if "contrat_actif" not in j: updates["contrat_actif"] = None
+    if "hardware" not in j: updates["hardware"] = {}
+    if "logs" not in j: updates["logs"] = []
+    if "guilde_taxes" not in j: updates["guilde_taxes"] = {}
+    if "guilde_boosts" not in j: updates["guilde_boosts"] = {}
+    if "ressources" not in j: updates["ressources"] = {"snippets": 0, "cycles": 0, "hashes": 0, "packets": 0}
+    if "statistiques" not in j: updates["statistiques"] = {"credits_gagnes": 0, "chips_gagnes": 0, "items_decompiles": 0, "ameliorations": 0, "contrats_completes": 0, "jours_parfaits": 0}
+    if updates:
+        await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": updates})
+        j.update(updates)
+    
     # Vérifier reset contrats journaliers
     aujourdhui = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if j.get("contrats_date") != aujourdhui:
         contrats = generer_contrats_journaliers()
-        await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"contrats": contrats, "contrats_date": aujourdhui}})
+        await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"contrats": contrats, "contrats_date": aujourdhui, "contrat_actif": None}})
         j["contrats"] = contrats
         j["contrats_date"] = aujourdhui
+        j["contrat_actif"] = None
     
     j["stats"] = calculer_stats(j)
     return {"existe": True, "joueur": j}
@@ -507,6 +550,11 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
     hw_accuracy = hw.get("tracking", {}).get("niveau", 0) * 0.005
     hw_evasion = hw.get("tor", {}).get("niveau", 0) * 0.005
     hw_defense = hw.get("encryption", {}).get("niveau", 0) * 0.005
+    # Resource multipliers from hardware
+    hw_multi_snippets = 1 + hw.get("multi_snippets", {}).get("niveau", 0) * 0.05
+    hw_multi_cycles = 1 + hw.get("multi_cycles", {}).get("niveau", 0) * 0.05
+    hw_multi_hashes = 1 + hw.get("multi_hashes", {}).get("niveau", 0) * 0.05
+    hw_multi_packets = 1 + hw.get("multi_packets", {}).get("niveau", 0) * 0.05
     
     mult_xp = (1 + stats.get("bonus_xp", 0) / 100) * (1 - taxe_xp) * hw_xp_mult
     mult_cr = (1 + stats.get("bonus_cr", 0) / 100) * zone.get("bonus_cr", 1) * (1 - taxe_cr)
@@ -516,11 +564,11 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
     cr_gain = int(zone["cr"] * max(1, kills) * mult_cr * mult_boss)
     chips_gain = kills // 8 + (kills // 3 if inp.boss else 0)
     
-    # Ressources gagnées en combat
-    res_snippets = int(kills * zone_tier * 2 + (kills * 5 if inp.boss else 0))
-    res_cycles = int(kills * max(1, zone_tier - 1) * 2 + (kills * 3 if inp.boss else 0))
-    res_hashes = int(kills * zone_tier + (kills * 4 if inp.boss else 0))
-    res_packets = int(kills * max(1, zone_tier - 1) + (kills * 2 if inp.boss else 0))
+    # Ressources gagnées en combat (avec multiplicateurs hardware)
+    res_snippets = int(kills * zone_tier * 2 * hw_multi_snippets + (kills * 5 if inp.boss else 0))
+    res_cycles = int(kills * max(1, zone_tier - 1) * 2 * hw_multi_cycles + (kills * 3 if inp.boss else 0))
+    res_hashes = int(kills * zone_tier * hw_multi_hashes + (kills * 4 if inp.boss else 0))
+    res_packets = int(kills * max(1, zone_tier - 1) * hw_multi_packets + (kills * 2 if inp.boss else 0))
     
     # Level up
     new_xp, new_niveau, xp_next = j["xp"] + xp_gain, j["niveau"], j["xp_prochain"]
@@ -531,38 +579,61 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
         xp_next = xp_niveau(new_niveau + 1)
         leveled = True
     
-    # Drops
+    # Drops - beaucoup plus rare
     drops = []
     chance = (6 + stats.get("taux_drop", 0)) * zone.get("bonus_rarete", 1) * hw_drop_mult
     for _ in range(min(kills + (3 if inp.boss else 0), 150)):
         if len(j.get("inventaire", [])) >= 100: break
-        if random.randint(0, 999) < chance * 10:
+        if random.randint(0, 9999) < chance * 1:  # 10x plus rare
             drops.append(generer_item(j["niveau"], j["zone_actuelle"], inp.boss))
-            if len(drops) >= 12: break
+            if len(drops) >= 5: break
     
     # Mise à jour contrats - seulement le contrat actif
     contrats = j.get("contrats", [])
     contrat_actif_id = j.get("contrat_actif", None)
     for c in contrats:
-        if c["id"] != contrat_actif_id: continue
+        if c.get("id") != contrat_actif_id: continue
         if c.get("reclame") or c.get("complete"): continue
         if c["type"] == "kills":
             c["progres"] = min(c["progres"] + kills, c["objectif"])
             if c["progres"] >= c["objectif"]: c["complete"] = True
-        elif c["type"] == "boss" and inp.boss:
-            c["progres"] = min(c["progres"] + 1, c["objectif"])
-            if c["progres"] >= c["objectif"]: c["complete"] = True
-        elif c["type"] == "loot" and drops:
-            c["progres"] = min(c["progres"] + len(drops), c["objectif"])
-            if c["progres"] >= c["objectif"]: c["complete"] = True
+    
+    # Auto-farming: récolter les activités actives automatiquement
+    farm_gains = {"snippets": 0, "cycles": 0, "hashes": 0, "packets": 0}
+    farm_xp = 0
+    activites = j.get("activites", {})
+    resource_map = {"code": "snippets", "compute": "cycles", "mine": "hashes", "sniff": "packets"}
+    now = datetime.now(timezone.utc)
+    for act_id, act_data in activites.items():
+        if not act_data.get("active"): continue
+        if act_id not in ACTIVITES: continue
+        act_def = ACTIVITES[act_id]
+        niv = act_data.get("niveau", 1)
+        rate = act_def["base_rate"] * (1 + (niv - 1) * 0.15)
+        # Simulate 3 seconds of farming (same as combat tick)
+        gain = int(rate * 3 / 60 * 100)  # 3 seconds worth
+        res_key = resource_map.get(act_id)
+        if res_key:
+            farm_gains[res_key] += gain
+        # XP for activity
+        act_xp = int(gain * act_def["xp_mult"])
+        farm_xp += act_xp
+        act_data["xp"] = act_data.get("xp", 0) + act_xp
+        if act_data["xp"] >= act_data.get("xp_prochain", xp_activite(niv + 1)):
+            act_data["xp"] -= act_data["xp_prochain"]
+            act_data["niveau"] = niv + 1
+            act_data["xp_prochain"] = xp_activite(niv + 2)
     
     update = {
         "$set": {"xp": new_xp, "niveau": new_niveau, "xp_prochain": xp_next, 
-                 "streak": max(inp.streak, j.get("streak", 0)), "contrats": contrats},
+                 "streak": max(inp.streak, j.get("streak", 0)), "contrats": contrats,
+                 "activites": activites},
         "$inc": {"kills": kills, "damage_total": dmg, "credits": cr_gain, "chips": chips_gain,
                  "statistiques.credits_gagnes": cr_gain, "statistiques.chips_gagnes": chips_gain,
-                 "ressources.snippets": res_snippets, "ressources.cycles": res_cycles,
-                 "ressources.hashes": res_hashes, "ressources.packets": res_packets}
+                 "ressources.snippets": res_snippets + farm_gains["snippets"],
+                 "ressources.cycles": res_cycles + farm_gains["cycles"],
+                 "ressources.hashes": res_hashes + farm_gains["hashes"],
+                 "ressources.packets": res_packets + farm_gains["packets"]}
     }
     if inp.boss: update["$inc"]["boss_kills"] = 1
     if drops: update["$push"] = {"inventaire": {"$each": drops}}
@@ -1218,8 +1289,11 @@ async def attaquer_event(inp: AttaqueEventInput, user: dict = Depends(get_user))
     e = await db.events.find_one({"key": key})
     if not e or e["hp"] <= 0: raise HTTPException(400, "Boss vaincu ou inactif")
     
-    dmg = min(inp.damage, 100000000)
+    stats = calculer_stats(j)
+    dmg = min(int(stats.get("atk", 100) * 10), 100000000)
     new_hp = max(0, e["hp"] - dmg)
+    xp_gain = int(dmg * 0.1)
+    cr_gain = int(dmg * 0.5)
     
     contrib = next((c for c in e.get("contributions", []) if c["user_id"] == user["_id"]), None)
     if contrib:
@@ -1231,10 +1305,13 @@ async def attaquer_event(inp: AttaqueEventInput, user: dict = Depends(get_user))
             "$set": {"hp": new_hp}
         })
     
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$inc": {"xp": xp_gain, "credits": cr_gain}})
+    
     if j.get("guilde_id"):
         await db.guildes.update_one({"id": j["guilde_id"]}, {"$inc": {"damage_total": dmg}})
     
-    return {"ok": True, "damage": dmg, "hp_boss": new_hp, "vaincu": new_hp <= 0}
+    return {"ok": True, "damage": dmg, "hp_boss": new_hp, "vaincu": new_hp <= 0, 
+            "xp_gain": xp_gain, "cr_gain": cr_gain}
 
 # ==================== CLASSEMENTS ====================
 
