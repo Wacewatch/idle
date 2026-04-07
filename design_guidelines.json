@@ -1,0 +1,119 @@
+{
+  "theme": "dark",
+  "archetype": "7 (Electric & Neon)",
+  "brand_name": "NEXUS BREACH: NULL",
+  "domain": "Gaming / Idle RPG / Cyberpunk",
+  "design_philosophy": "Retro-Futurism terminal dashboard mixed with high-octane cyberpunk neon. Gritty, data-heavy, visually explosive. Black-on-Black layers ground the neon accents. Use the 'Control Room' grid layout for dense combat and inventory stats. Avoid all teal and purple for primary CTAs.",
+  "colors": {
+    "background": "#050505",
+    "surface": "#09090B",
+    "surface_glass": "rgba(9, 9, 11, 0.7)",
+    "surface_highlight": "#16161E",
+    "primary": "#00FF41",
+    "primary_glow": "rgba(0, 255, 65, 0.5)",
+    "secondary": "#00F0FF",
+    "secondary_glow": "rgba(0, 240, 255, 0.5)",
+    "accent_danger": "#FF003C",
+    "accent_danger_glow": "rgba(255, 0, 60, 0.5)",
+    "accent_warning": "#FCEE0A",
+    "accent_warning_glow": "rgba(252, 238, 10, 0.5)",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#8A8A9E",
+    "border": "rgba(0, 240, 255, 0.2)"
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Unbounded, sans-serif",
+      "style": "uppercase, tracking-tight, heavy weight"
+    },
+    "body": {
+      "font_family": "Chivo, sans-serif",
+      "style": "clean, readable"
+    },
+    "data_and_labels": {
+      "font_family": "Azeret Mono, monospace",
+      "style": "uppercase, tracking-[0.2em], small size"
+    },
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl",
+      "h3": "text-xl sm:text-2xl",
+      "h4": "text-lg sm:text-xl",
+      "body": "text-base",
+      "small": "text-sm",
+      "tiny": "text-xs"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Control Room Grid. High density for stats and inventory, but structured strictly within 1px neon-bordered grids. Avoid centered alignment for data.",
+    "container_padding": "p-6 md:p-8 lg:p-12",
+    "grid_gap": "gap-4 md:gap-6",
+    "radius": "rounded-none",
+    "borders": "border border-cyan-500/20",
+    "special_fx": "Scanlines overlay on main combat view. The 'Tracing Beam' effect for legendary item cards."
+  },
+  "surfaces": {
+    "main_cards": "Flat background (#09090B), 1px solid border (#00F0FF at 20% opacity), sharp corners (rounded-none).",
+    "glass_panels": "backdrop-blur-xl bg-black/60 border border-white/10 for modals, overlays, and sticky headers.",
+    "buttons": "Terminal style. Transparent bg, 1px solid neon border (Matrix Green or Cyber Yellow), text matches border color. On hover: background fills with neon color, text becomes black.",
+    "health_bars": "Bright glowing neon fill over dark matte track.",
+    "inputs": "Shadcn components heavily customized: flat background, sharp corners, cyan bottom border focus state."
+  },
+  "motion_and_interactions": {
+    "hover": "High contrast shifts. Buttons invert colors (neon bg, black text). Cards lift slightly and borders glow.",
+    "combat_log": "Fast staggered entrance (Terminal type-in effect).",
+    "transitions": "transition-all duration-200 ease-out",
+    "loading": "ASCII art spinner or pulsing neon brackets [ ]"
+  },
+  "components": {
+    "navigation": "Sidebar or top nav with glowing active states. 'Control Room' style tabs.",
+    "inventory_grid": "Dense bento grid. Empty slots are dark grey, filled slots have item rarity border colors.",
+    "rarity_colors": {
+      "common": "#8A8A9E",
+      "uncommon": "#00FF41",
+      "rare": "#00F0FF",
+      "epic": "#9D4CDD",
+      "legendary": "#FCEE0A",
+      "mythic": "#FF003C"
+    },
+    "testing": "All interactive and key informational elements MUST include a data-testid attribute (kebab-case, role-based).",
+    "guidelines": "Share instructions for .js files since the project uses JavaScript, not TypeScript."
+  },
+  "icons": {
+    "library": "@phosphor-icons/react",
+    "style": "duotone or bold, depending on the need for contrast. Neon colored.",
+    "installation": "yarn add @phosphor-icons/react"
+  },
+  "images": {
+    "hero_background": {
+      "url": "https://images.unsplash.com/photo-1641650265007-b2db704cd9f3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwxfHxjeWJlcnB1bmslMjBjaXR5JTIwbmlnaHQlMjBuZW9ufGVufDB8fHx8MTc3NTUyMDc4MHww&ixlib=rb-4.1.0&q=85",
+      "description": "Cyberpunk city night with neon triangle - Use for Login/Auth background with heavy dark overlay (bg-black/70)."
+    },
+    "world_boss": {
+      "url": "https://images.unsplash.com/photo-1728330458318-70438beffc44?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHw0fHxjeWJlcnB1bmslMjBjaXR5JTIwbmlnaHQlMjBuZW9ufGVufDB8fHx8MTc3NTUyMDc4MHww&ixlib=rb-4.1.0&q=85",
+      "description": "Crowded neon street - Use for World Boss Event background or Zone progression header."
+    },
+    "hacker_avatar": {
+      "url": "https://images.unsplash.com/photo-1622025118615-c5fb89cd75a3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1NzZ8MHwxfHNlYXJjaHwxfHxoYWNrZXIlMjBuZW9uJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzc1NTIwNzgwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Man in black frames looking at window - Use as placeholder for Hacker/Netrunner class avatar."
+    },
+    "ghost_avatar": {
+      "url": "https://images.unsplash.com/photo-1639805859768-b8b717a106f1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1NzZ8MHwxfHNlYXJjaHwyfHxoYWNrZXIlMjBuZW9uJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzc1NTIwNzgwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Person sitting in front of graffiti wall - Use as placeholder for Ghost/Cipher class avatar."
+    }
+  },
+  "pages": [
+    {
+      "name": "Auth / Login",
+      "layout": "Centered glassmorphism panel over cyberpunk background. Neon borders, Hacker terminal aesthetics."
+    },
+    {
+      "name": "Dashboard / Main Combat View",
+      "layout": "Control Room Grid (grid-cols-1 lg:grid-cols-4). Col 1: Player Stats & Equipped Items. Col 2 & 3: Real-time Auto Combat Log & Zone progress. Col 4: Inventory & Loot."
+    },
+    {
+      "name": "Guild & Events",
+      "layout": "Bento Grid. World boss timer and global leaderboard. Massive impact numbers using accent_danger color."
+    }
+  ]
+}
