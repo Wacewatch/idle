@@ -1,34 +1,266 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* Additional App-specific styles */
+
+.app-container {
+  min-height: 100vh;
+  background: var(--background);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+/* Auth page background */
+.auth-background {
+  background-image: url('https://images.unsplash.com/photo-1641650265007-b2db704cd9f3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwxfHxjeWJlcnB1bmslMjBjaXR5JTIwbmlnaHQlMjBuZW9ufGVufDB8fHx8MTc3NTUyMDc4MHww&ixlib=rb-4.1.0&q=85');
+  background-size: cover;
+  background-position: center;
+  position: relative;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.auth-background::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
 }
 
-.App-link {
-    color: #61dafb;
+/* Combat area */
+.combat-area {
+  position: relative;
+  overflow: hidden;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.combat-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 0%, var(--background) 70%);
+  pointer-events: none;
 }
+
+/* Enemy display */
+.enemy-container {
+  position: relative;
+}
+
+.enemy-glow {
+  position: absolute;
+  inset: -20px;
+  background: radial-gradient(ellipse at center, var(--accent-danger-glow) 0%, transparent 70%);
+  opacity: 0.3;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.1); opacity: 0.5; }
+}
+
+/* Item tooltip */
+.item-tooltip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+}
+
+/* Zone selector */
+.zone-card {
+  cursor: pointer;
+  transition: all 0.2s ease-out;
+}
+
+.zone-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--secondary);
+}
+
+.zone-card.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 20px var(--primary-glow);
+}
+
+/* Guild member list */
+.guild-member {
+  border-left: 3px solid transparent;
+  transition: all 0.2s ease-out;
+}
+
+.guild-member:hover {
+  background: var(--surface-highlight);
+  border-left-color: var(--secondary);
+}
+
+.guild-member.leader {
+  border-left-color: var(--accent-warning);
+}
+
+/* Event boss health bar */
+.boss-health-track {
+  background: var(--surface-highlight);
+  height: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.boss-health-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-danger), #FF6B6B);
+  transition: width 0.3s ease-out;
+}
+
+.boss-health-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Leaderboard */
+.leaderboard-row {
+  transition: all 0.2s ease-out;
+}
+
+.leaderboard-row:hover {
+  background: var(--surface-highlight);
+}
+
+.leaderboard-rank {
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 700;
+}
+
+.rank-1 { color: var(--accent-warning); }
+.rank-2 { color: var(--text-secondary); }
+.rank-3 { color: #CD7F32; }
+
+/* Navigation tabs */
+.nav-tab {
+  position: relative;
+  padding: 1rem 1.5rem;
+  font-family: 'Azeret Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease-out;
+  border: none;
+  background: transparent;
+}
+
+.nav-tab:hover {
+  color: var(--secondary);
+}
+
+.nav-tab.active {
+  color: var(--primary);
+}
+
+.nav-tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--primary);
+  box-shadow: 0 0 10px var(--primary-glow);
+}
+
+/* Inventory grid */
+.inventory-slot {
+  aspect-ratio: 1;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inventory-slot:hover {
+  border-color: var(--secondary);
+}
+
+.inventory-slot.filled {
+  border-width: 2px;
+}
+
+.inventory-slot.empty {
+  opacity: 0.5;
+}
+
+/* Stats display */
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-row:last-child {
+  border-bottom: none;
+}
+
+.stat-label {
+  font-family: 'Azeret Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.stat-value {
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* XP bar */
+.xp-bar-track {
+  background: var(--surface-highlight);
+  height: 8px;
+  overflow: hidden;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--secondary), var(--primary));
+  transition: width 0.3s ease-out;
+}
+
+/* Class selection cards */
+.class-card {
+  cursor: pointer;
+  transition: all 0.2s ease-out;
+  border: 2px solid var(--border);
+}
+
+.class-card:hover {
+  border-color: var(--secondary);
+  transform: translateY(-4px);
+}
+
+.class-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 30px var(--primary-glow);
+}
+
+/* Combat log */
+.combat-log {
+  font-family: 'Azeret Mono', monospace;
+  font-size: 0.75rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.log-damage { color: var(--accent-danger); }
+.log-crit { color: var(--accent-warning); }
+.log-heal { color: var(--primary); }
+.log-xp { color: var(--secondary); }
+.log-loot { color: var(--rarity-legendary); }
