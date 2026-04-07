@@ -64,11 +64,11 @@ class NexusBreachAPITester:
         """Test complete authentication flow"""
         self.log("=== TESTING AUTHENTICATION ===", "SECTION")
         
-        # Test registration
+        # Test registration with required credentials
         test_user = {
-            "email": "test@nexus.com",
-            "password": "test123",
-            "username": "TestHacker"
+            "email": "operateur@nexus.fr",
+            "password": "nexus123",
+            "username": "OperateurTest"
         }
         
         success, response = self.run_test(
@@ -83,10 +83,10 @@ class NexusBreachAPITester:
             self.user_id = response.get("id")
             self.log(f"   User ID: {self.user_id}")
         
-        # Test login
+        # Test login with required credentials
         login_data = {
-            "email": test_user["email"],
-            "password": test_user["password"]
+            "email": "operateur@nexus.fr",
+            "password": "nexus123"
         }
         
         success, response = self.run_test(
@@ -111,7 +111,7 @@ class NexusBreachAPITester:
         """Test game data endpoints"""
         self.log("=== TESTING GAME DATA ENDPOINTS ===", "SECTION")
         
-        # Test classes
+        # Test classes - should have exactly 6 classes
         success, classes_data = self.run_test(
             "Get Classes",
             "GET",
@@ -120,9 +120,16 @@ class NexusBreachAPITester:
         )
         
         if success and classes_data.get("classes"):
-            self.log(f"   Found {len(classes_data['classes'])} classes")
+            classes = classes_data['classes']
+            self.log(f"   Found {len(classes)} classes")
+            expected_classes = ["BREACHER", "GUARDIAN", "PHANTOM", "CIPHER", "NETRUNNER", "ARCHITECT"]
+            for class_key in expected_classes:
+                if class_key in classes:
+                    self.log(f"   ✅ {class_key}: {classes[class_key]['name']}")
+                else:
+                    self.log(f"   ❌ Missing class: {class_key}")
         
-        # Test zones
+        # Test zones - should have exactly 8 zones
         success, zones_data = self.run_test(
             "Get Zones",
             "GET",
@@ -131,9 +138,14 @@ class NexusBreachAPITester:
         )
         
         if success and zones_data.get("zones"):
-            self.log(f"   Found {len(zones_data['zones'])} zones")
+            zones = zones_data['zones']
+            self.log(f"   Found {len(zones)} zones")
+            if len(zones) == 8:
+                self.log("   ✅ Correct number of zones (8)")
+            else:
+                self.log(f"   ❌ Expected 8 zones, got {len(zones)}")
         
-        # Test rarities
+        # Test rarities - should have exactly 7 rarities
         success, rarities_data = self.run_test(
             "Get Rarities",
             "GET",
@@ -142,7 +154,23 @@ class NexusBreachAPITester:
         )
         
         if success and rarities_data.get("rarities"):
-            self.log(f"   Found {len(rarities_data['rarities'])} rarities")
+            rarities = rarities_data['rarities']
+            self.log(f"   Found {len(rarities)} rarities")
+            if len(rarities) == 7:
+                self.log("   ✅ Correct number of rarities (7)")
+            else:
+                self.log(f"   ❌ Expected 7 rarities, got {len(rarities)}")
+        
+        # Test skills
+        success, skills_data = self.run_test(
+            "Get Skills",
+            "GET",
+            "game/skills",
+            200
+        )
+        
+        if success and skills_data.get("skills"):
+            self.log(f"   Found {len(skills_data['skills'])} skills")
 
     def test_player_flow(self):
         """Test player creation and management"""
@@ -157,18 +185,20 @@ class NexusBreachAPITester:
         )
         
         if success and not response.get("exists"):
-            # Create character
+            # Create character with valid class
             success, response = self.run_test(
-                "Create Character",
+                "Create Character (BREACHER)",
                 "POST",
                 "player/create",
                 200,
-                data={"player_class": "HACKER"}
+                data={"player_class": "BREACHER"}
             )
             
             if success:
                 self.player_data = response.get("player")
                 self.log(f"   Created {self.player_data.get('class')} character")
+                self.log(f"   Starting level: {self.player_data.get('level')}")
+                self.log(f"   Starting credits: {self.player_data.get('credits')}")
         
         # Get player data
         success, response = self.run_test(
@@ -182,6 +212,13 @@ class NexusBreachAPITester:
             self.player_data = response.get("player")
             self.log(f"   Player Level: {self.player_data.get('level')}")
             self.log(f"   Player Zone: {self.player_data.get('current_zone')}")
+            self.log(f"   Player Class: {self.player_data.get('class')}")
+            
+            # Test direct class selection (no confirm button needed)
+            if self.player_data.get('class') in ["BREACHER", "GUARDIAN", "PHANTOM", "CIPHER", "NETRUNNER", "ARCHITECT"]:
+                self.log("   ✅ Direct class selection working")
+            else:
+                self.log("   ❌ Invalid class selected")
 
     def test_combat_system(self):
         """Test combat mechanics"""
@@ -191,19 +228,29 @@ class NexusBreachAPITester:
             self.log("❌ No player data available for combat testing", "FAIL")
             return
         
-        # Test combat
+        # Test combat-sync (the actual endpoint used)
         success, response = self.run_test(
-            "Combat Action",
+            "Combat Sync",
             "POST",
-            "player/combat",
-            200
+            "player/combat-sync",
+            200,
+            data={
+                "kills": 5,
+                "damage": 1000,
+                "is_boss": False,
+                "streak": 5
+            }
         )
         
         if success:
-            self.log(f"   Damage dealt: {response.get('damage_dealt')}")
-            self.log(f"   Enemy killed: {response.get('killed')}")
-            if response.get('loot'):
-                self.log(f"   Loot dropped: {response.get('loot', {}).get('name')}")
+            self.log(f"   XP gained: {response.get('xp_gain')}")
+            self.log(f"   Credits gained: {response.get('cr_gain')}")
+            self.log(f"   Level up: {response.get('leveled')}")
+            drops = response.get('drops', [])
+            self.log(f"   Items dropped: {len(drops)}")
+            if drops:
+                for drop in drops[:3]:  # Show first 3 drops
+                    self.log(f"     - {drop.get('name')} ({drop.get('rarity')})")
         
         # Test zone change
         success, response = self.run_test(
@@ -215,7 +262,25 @@ class NexusBreachAPITester:
         )
         
         if success:
-            self.log(f"   Changed to zone: {response.get('zone', {}).get('name')}")
+            self.log(f"   Changed to zone 1")
+            
+        # Test boss combat
+        success, response = self.run_test(
+            "Boss Combat Sync",
+            "POST",
+            "player/combat-sync",
+            200,
+            data={
+                "kills": 1,
+                "damage": 5000,
+                "is_boss": True,
+                "streak": 10
+            }
+        )
+        
+        if success:
+            self.log(f"   Boss XP gained: {response.get('xp_gain')}")
+            self.log(f"   Boss Credits gained: {response.get('cr_gain')}")
 
     def test_inventory_system(self):
         """Test inventory and equipment"""
@@ -247,7 +312,7 @@ class NexusBreachAPITester:
                     "POST",
                     "player/equip",
                     200,
-                    data={"item_id": item["id"], "slot": item["slot"]}
+                    data={"item_id": item["id"]}
                 )
                 
                 if success:
@@ -264,6 +329,33 @@ class NexusBreachAPITester:
                 
                 if success:
                     self.log(f"   Unequipped item from {item['slot']} slot")
+                
+                # Test salvage (recycling)
+                success, response = self.run_test(
+                    "Salvage Item",
+                    "POST",
+                    "player/salvage",
+                    200,
+                    params={"item_id": item["id"]}
+                )
+                
+                if success:
+                    self.log(f"   Salvaged item for {response.get('cr_gain')} credits")
+                    self.log(f"   Got {response.get('shard_gain')} data shards")
+                
+                # Test bulk salvage
+                success, response = self.run_test(
+                    "Bulk Salvage Common Items",
+                    "POST",
+                    "player/salvage-bulk",
+                    200,
+                    params={"rarity": "COMMON"}
+                )
+                
+                if success:
+                    self.log(f"   Bulk salvaged {response.get('salvaged')} items")
+            else:
+                self.log("   No items in inventory to test with")
 
     def test_guild_system(self):
         """Test guild functionality"""
