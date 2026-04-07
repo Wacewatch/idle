@@ -6,7 +6,8 @@ import { Toaster, toast } from "sonner";
 import { 
   Sword, Shield, Heart, Zap, Target, Skull, Package, Users, Trophy, Clock, SignOut, Play, Stop,
   Crosshair, Ghost, Cpu, Lightning, Eye, Hammer, X, Coins, Diamond, Recycle, GameController,
-  CaretDown, CaretRight, Lock, LockOpen, Check, Warning, ArrowUp, Gear
+  CaretDown, CaretRight, Lock, LockOpen, Check, Warning, ArrowUp, Gear,
+  Wrench, Star, Scroll, Factory, TrendUp, CurrencyCircleDollar, Medal, ListChecks, CircleNotch
 } from "@phosphor-icons/react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -291,15 +292,26 @@ const ItemCard = ({ item, onEquip, onDecompile, equipped = false, selected = fal
 
 // ==================== ITEM TOOLTIP (Style Idle Hacking) ====================
 
-const ItemTooltip = ({ item, onEquip, onDecompile, canEquip = true }) => {
+const ItemTooltip = ({ item, onEquip, onDecompile, onAmeliorer, canEquip = true, joueur }) => {
   if (!item) return null;
+
+  const amelio = item.ameliorations || 0;
+  const amelioMax = item.amelio_max || 5;
+  const canAmeliorer = amelio < amelioMax;
+  
+  const rareteMult = { REBUT: 0.5, COMMUN: 1, PEU_COMMUN: 2, RARE: 4, EPIQUE: 8, LEGENDAIRE: 20, MYTHIQUE: 50 };
+  const mult = rareteMult[item.rarete] || 1;
+  const coutCredits = Math.floor(10000 * mult * (1 + amelio * 0.5));
+  const coutSnippets = Math.floor(50 * mult * (1 + amelio * 0.3));
+  const coutCycles = Math.floor(30 * mult * (1 + amelio * 0.3));
+  const chanceBase = { 0: 90, 1: 80, 2: 65, 3: 50, 4: 35, 5: 25, 6: 15 };
+  let chance = chanceBase[amelio] || 10;
+  if (item.rarete === "LEGENDAIRE" || item.rarete === "MYTHIQUE") chance += 10;
 
   return (
     <div className="item-tooltip-panel bg-[var(--surface)] border border-[var(--border)] p-4 w-80" style={{ borderTopColor: couleurRarete(item.rarete), borderTopWidth: 3 }}>
-      {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div>
-          <div className="text-xs text-[var(--text-secondary)] uppercase">ACTUELLEMENT ÉQUIPÉ</div>
           <div className="font-bold text-lg" style={{ color: couleurRarete(item.rarete) }}>{item.nom}</div>
         </div>
         <span className="px-2 py-0.5 text-xs font-bold rounded" style={{ backgroundColor: couleurRarete(item.rarete), color: "#000" }}>
@@ -307,22 +319,20 @@ const ItemTooltip = ({ item, onEquip, onDecompile, canEquip = true }) => {
         </span>
       </div>
 
-      {/* Info */}
       <div className="text-xs text-[var(--text-secondary)] space-y-1 mb-3">
         <div>{item.slot_icon} {item.slot_nom}</div>
         <div>Niveau Item: {item.ilvl} (Ratio: {item.ratio})</div>
         <div>Niveau Requis: {item.niveau_requis}</div>
         <div>Stabilité: {item.stabilite} / 30</div>
+        <div>Améliorations: {amelio} / {amelioMax}</div>
       </div>
 
-      {/* Stat Implicite */}
       <div className="border-t border-[var(--border)] pt-3 mb-3">
         <div className="text-[var(--primary)] text-sm font-bold">
           +{item.stat_implicite?.valeur?.toFixed(1)}{item.stat_implicite?.fmt === "%" ? "%" : ""} {item.stat_implicite?.name}
         </div>
       </div>
 
-      {/* Affixes */}
       {item.affixes?.length > 0 && (
         <div className="space-y-1 mb-4">
           {item.affixes.map((af, i) => (
@@ -334,7 +344,41 @@ const ItemTooltip = ({ item, onEquip, onDecompile, canEquip = true }) => {
         </div>
       )}
 
-      {/* Boutons */}
+      {/* Amélioration section */}
+      {canAmeliorer && onAmeliorer && (
+        <div className="border-t border-[var(--border)] pt-3 mb-3">
+          <div className="text-xs text-[var(--accent-warning)] font-bold mb-2 flex items-center gap-1">
+            <Wrench size={12} /> AMÉLIORATION +{amelio + 1}
+          </div>
+          <div className="text-xs space-y-1 mb-2">
+            <div className="flex justify-between">
+              <span className="text-[var(--text-secondary)]">Chance:</span>
+              <span className={chance >= 60 ? "text-[var(--primary)]" : chance >= 30 ? "text-[var(--accent-warning)]" : "text-[var(--accent-danger)]"}>{chance}%</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--text-secondary)]">Crédits:</span>
+              <span className={joueur?.credits >= coutCredits ? "text-[var(--accent-warning)]" : "text-[var(--accent-danger)]"}>{fmt(coutCredits)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--text-secondary)]">Snippets:</span>
+              <span className={(joueur?.ressources?.snippets || 0) >= coutSnippets ? "text-[var(--primary)]" : "text-[var(--accent-danger)]"}>{fmt(coutSnippets)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--text-secondary)]">Cycles:</span>
+              <span className={(joueur?.ressources?.cycles || 0) >= coutCycles ? "text-[var(--secondary)]" : "text-[var(--accent-danger)]"}>{fmt(coutCycles)}</span>
+            </div>
+          </div>
+          <button onClick={() => onAmeliorer?.(item)} className="btn-terminal w-full text-xs py-2 border-[var(--accent-warning)] text-[var(--accent-warning)] hover:bg-[var(--accent-warning)]" data-testid={`ameliorer-btn-${item.id}`}>
+            <Wrench size={12} className="inline mr-1" /> AMÉLIORER ({chance}%)
+          </button>
+        </div>
+      )}
+      {!canAmeliorer && amelio > 0 && (
+        <div className="border-t border-[var(--border)] pt-3 mb-3 text-xs text-[var(--accent-warning)]">
+          AMÉLIORATIONS MAX ({amelio}/{amelioMax})
+        </div>
+      )}
+
       <div className="space-y-2">
         {canEquip && (
           <button onClick={() => onEquip?.(item)} className="btn-terminal w-full text-xs py-2" data-testid={`equip-btn-${item.id}`}>
@@ -490,6 +534,19 @@ const Dashboard = () => {
     } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
+  const ameliorer = async (item) => {
+    try {
+      const res = await axios.post(`${API}/joueur/ameliorer`, { item_id: item.id, slots_verrouilles: [] });
+      await refresh();
+      if (res.data.reussite) {
+        toast.success(`Amélioration réussie ! (+${res.data.item.ameliorations})`);
+        setSelectedItem(res.data.item);
+      } else {
+        toast.error("Amélioration échouée !");
+      }
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
+  };
+
   const decompilerMasse = async (rarete) => {
     try {
       const res = await axios.post(`${API}/joueur/decompiler-masse?rarete=${rarete}`);
@@ -540,6 +597,9 @@ const Dashboard = () => {
           {[
             { id: "intrusion", label: "INTRUSION", icon: <Crosshair size={14} /> },
             { id: "inventaire", label: "INVENTAIRE", icon: <Package size={14} /> },
+            { id: "farming", label: "FARMING", icon: <Factory size={14} /> },
+            { id: "contrats", label: "CONTRATS", icon: <Scroll size={14} /> },
+            { id: "succes", label: "SUCCÈS", icon: <Medal size={14} /> },
             { id: "syndicat", label: "SYNDICAT", icon: <Users size={14} /> },
             { id: "events", label: "ÉVÉNEMENTS", icon: <Clock size={14} /> },
             { id: "classement", label: "CLASSEMENT", icon: <Trophy size={14} /> },
@@ -772,7 +832,7 @@ const Dashboard = () => {
               {/* Item Detail */}
               <div>
                 {selectedItem ? (
-                  <ItemTooltip item={selectedItem} onEquip={equiper} onDecompile={decompiler}
+                  <ItemTooltip item={selectedItem} onEquip={equiper} onDecompile={decompiler} onAmeliorer={ameliorer} joueur={joueur}
                     canEquip={selectedItem.niveau_requis <= joueur.niveau && joueur.inventaire?.some(i => i.id === selectedItem.id)} />
                 ) : (
                   <div className="card-terminal p-4 text-center text-[var(--text-secondary)]">
@@ -787,6 +847,9 @@ const Dashboard = () => {
           {activeMenu === "syndicat" && <SyndicatPanel />}
           {activeMenu === "events" && <EventsPanel />}
           {activeMenu === "classement" && <ClassementPanel />}
+          {activeMenu === "farming" && <FarmingPanel />}
+          {activeMenu === "contrats" && <ContratsPanel />}
+          {activeMenu === "succes" && <SuccesPanel />}
         </div>
       </main>
     </div>
@@ -846,35 +909,87 @@ const SyndicatPanel = () => {
     } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
   };
 
+  const acheterBoost = async (type) => {
+    try {
+      const res = await axios.post(`${API}/guilde/acheter-boost?boost_type=${type}`);
+      toast.success(`Boost ${type.toUpperCase()} amélioré à +${res.data.nouveau_boost}%`);
+      const updated = await axios.get(`${API}/guilde/moi`);
+      setGuilde(updated.data.guilde);
+      await refresh();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
+  };
+
   if (loading) return <div className="flex justify-center py-12"><div className="loading-spinner" /></div>;
 
   if (guilde) {
     return (
-      <div className="card-terminal p-4">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h3 className="text-xl font-bold text-glow-secondary">[{guilde.tag}] {guilde.nom}</h3>
-            <p className="text-[var(--text-secondary)] text-sm">{guilde.description}</p>
+      <div className="space-y-4">
+        <div className="card-terminal p-4">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h3 className="text-xl font-bold text-glow-secondary">[{guilde.tag}] {guilde.nom}</h3>
+              <p className="text-[var(--text-secondary)] text-sm">{guilde.description}</p>
+            </div>
+            <button onClick={quitter} className="btn-terminal-danger text-xs">QUITTER</button>
           </div>
-          <button onClick={quitter} className="btn-terminal-danger text-xs">QUITTER</button>
-        </div>
-        <div className="grid grid-cols-4 gap-3 mb-4">
-          {[["NIVEAU", guilde.niveau], ["MEMBRES", `${guilde.membres?.length}/${guilde.max_membres}`], 
-            ["DÉGÂTS", fmt(guilde.damage_total)], ["KILLS", fmt(guilde.kills_total)]].map(([l, v]) => (
-            <div key={l} className="bg-[var(--surface-highlight)] p-3 text-center">
-              <div className="text-xs text-[var(--text-secondary)]">{l}</div>
-              <div className="font-bold text-lg text-[var(--primary)]">{v}</div>
+          <div className="grid grid-cols-5 gap-3 mb-4">
+            {[["NIVEAU", guilde.niveau], ["MEMBRES", `${guilde.membres?.length}/${guilde.max_membres}`], 
+              ["DÉGÂTS", fmt(guilde.damage_total)], ["KILLS", fmt(guilde.kills_total)],
+              ["TRÉSOR", fmt(guilde.tresorerie || 0)]].map(([l, v]) => (
+              <div key={l} className="bg-[var(--surface-highlight)] p-3 text-center">
+                <div className="text-xs text-[var(--text-secondary)]">{l}</div>
+                <div className="font-bold text-lg text-[var(--primary)]">{v}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Taxes */}
+          <div className="mb-4 p-3 bg-[var(--surface-highlight)]">
+            <div className="text-xs text-[var(--text-secondary)] mb-2">TAXES SYNDICAT</div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="flex justify-between"><span>Crédits:</span><span className="text-[var(--accent-warning)]">{guilde.taxes?.credits || 0}%</span></div>
+              <div className="flex justify-between"><span>XP:</span><span className="text-[var(--secondary)]">{guilde.taxes?.xp || 0}%</span></div>
+              <div className="flex justify-between"><span>Ressources:</span><span className="text-[var(--primary)]">{guilde.taxes?.ressources || 0}%</span></div>
             </div>
-          ))}
-        </div>
-        <div className="text-xs text-[var(--text-secondary)] mb-2">MEMBRES</div>
-        <div className="space-y-1">
-          {guilde.membres?.map(m => (
-            <div key={m.user_id} className="flex justify-between p-2 bg-[var(--surface-highlight)] text-xs">
-              <span>{m.pseudo}</span>
-              <span className="text-[var(--text-secondary)]">{m.role.toUpperCase()}</span>
+          </div>
+
+          {/* Boosts */}
+          <div className="mb-4">
+            <div className="text-xs text-[var(--text-secondary)] mb-2">BOOSTS ACTIFS (achetés via trésorerie)</div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                ["ATK", guilde.boosts?.atk || 0, "var(--accent-danger)", "atk"],
+                ["DEF", guilde.boosts?.def || 0, "var(--secondary)", "def"],
+                ["HP", guilde.boosts?.hp || 0, "var(--primary)", "hp"],
+                ["XP", guilde.boosts?.xp || 0, "var(--accent-warning)", "xp"],
+                ["CRÉDITS", guilde.boosts?.cr || 0, "var(--accent-warning)", "cr"],
+                ["RESSOURCES", guilde.boosts?.ressources || 0, "var(--primary)", "ressources"],
+              ].map(([label, val, color, type]) => (
+                <div key={type} className="bg-[var(--surface-highlight)] p-2 flex justify-between items-center">
+                  <div>
+                    <div className="text-xs text-[var(--text-secondary)]">{label}</div>
+                    <div className="font-bold text-sm" style={{ color }}>+{val}%</div>
+                  </div>
+                  {val < 20 && (
+                    <button onClick={() => acheterBoost(type)} className="btn-terminal text-[10px] px-2 py-1" data-testid={`buy-boost-${type}`}>
+                      +2%
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+            <div className="text-xs text-[var(--text-secondary)] mt-2">Coût par boost: 80K-150K du trésor (officiers uniquement, max 20%)</div>
+          </div>
+
+          <div className="text-xs text-[var(--text-secondary)] mb-2">MEMBRES</div>
+          <div className="space-y-1">
+            {guilde.membres?.map(m => (
+              <div key={m.user_id} className="flex justify-between p-2 bg-[var(--surface-highlight)] text-xs">
+                <span>{m.pseudo}</span>
+                <span className={m.role === "chef" ? "text-[var(--accent-warning)]" : "text-[var(--text-secondary)]"}>{m.role.toUpperCase()}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -1007,6 +1122,308 @@ const EventsPanel = () => {
   );
 };
 
+// ==================== FARMING PANEL ====================
+
+const FarmingPanel = () => {
+  const { joueur, refresh } = useGame();
+  const [activites, setActivites] = useState({});
+  const [loading, setLoading] = useState(true);
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/joueur/activite/status`);
+      setActivites(res.data.activites);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    fetchStatus();
+    const int = setInterval(fetchStatus, 10000);
+    return () => clearInterval(int);
+  }, [fetchStatus]);
+
+  const toggle = async (actId) => {
+    try {
+      const res = await axios.post(`${API}/joueur/activite/toggle`, { activite: actId, duree_secondes: 0 });
+      if (!res.data.active && res.data.ressources_gagnees > 0) {
+        toast.success(`+${fmt(res.data.ressources_gagnees)} ressources | +${fmt(res.data.xp_gagnees)} XP`);
+      }
+      await fetchStatus();
+      await refresh();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
+  };
+
+  const iconsAct = { code: "{ }", compute: "CPU", mine: "#", sniff: "~" };
+  const colorsAct = { code: "var(--primary)", compute: "var(--secondary)", mine: "var(--accent-warning)", sniff: "var(--accent-danger)" };
+
+  if (loading) return <div className="flex justify-center py-12"><div className="loading-spinner" /></div>;
+
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <div className="col-span-2 card-terminal p-4">
+        <div className="text-xs text-[var(--text-secondary)] mb-3">[ - ] RESSOURCES ACTUELLES</div>
+        <div className="grid grid-cols-4 gap-3">
+          {[
+            ["Snippets", joueur?.ressources?.snippets || 0, "var(--primary)"],
+            ["Cycles", joueur?.ressources?.cycles || 0, "var(--secondary)"],
+            ["Hashes", joueur?.ressources?.hashes || 0, "var(--accent-warning)"],
+            ["Packets", joueur?.ressources?.packets || 0, "var(--accent-danger)"],
+          ].map(([nom, val, color]) => (
+            <div key={nom} className="bg-[var(--surface-highlight)] p-3 text-center">
+              <div className="text-xs text-[var(--text-secondary)]">{nom.toUpperCase()}</div>
+              <div className="font-bold text-lg" style={{ color }}>{fmt(val)}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {Object.entries(activites).map(([actId, act]) => (
+        <div key={actId} className={`card-terminal p-4 ${act.active ? "glow-primary" : ""}`} data-testid={`farming-${actId}`}>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl font-mono font-bold" style={{ color: colorsAct[actId] }}>{iconsAct[actId]}</span>
+              <div>
+                <div className="font-bold text-sm">{act.nom}</div>
+                <div className="text-xs text-[var(--text-secondary)]">{act.desc}</div>
+              </div>
+            </div>
+            <div className={`w-3 h-3 rounded-full ${act.active ? "bg-[var(--primary)] animate-pulse" : "bg-[var(--text-secondary)]"}`} />
+          </div>
+
+          <div className="space-y-2 mb-3">
+            <div className="flex justify-between text-xs">
+              <span className="text-[var(--text-secondary)]">Niveau:</span>
+              <span className="text-[var(--accent-warning)]">{act.niveau}</span>
+            </div>
+            <div className="xp-bar-track h-2">
+              <div className="xp-bar-fill" style={{ width: `${(act.xp / act.xp_prochain) * 100}%` }} />
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-[var(--text-secondary)]">XP: {fmt(act.xp)} / {fmt(act.xp_prochain)}</span>
+              <span className="text-[var(--text-secondary)]">{act.taux_par_min}/min</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-[var(--text-secondary)]">Ressource:</span>
+              <span style={{ color: colorsAct[actId] }}>{act.ressource}</span>
+            </div>
+            {act.active && act.en_attente > 0 && (
+              <div className="flex justify-between text-xs">
+                <span className="text-[var(--text-secondary)]">En attente:</span>
+                <span className="text-[var(--primary)]">~{fmt(act.en_attente)}</span>
+              </div>
+            )}
+          </div>
+
+          <button onClick={() => toggle(actId)}
+            className={`w-full text-xs py-2 ${act.active ? "btn-terminal-danger" : "btn-terminal"}`}
+            data-testid={`farming-toggle-${actId}`}>
+            {act.active ? <><Stop size={12} className="inline mr-1" /> ARRÊTER & COLLECTER</> : <><Play size={12} className="inline mr-1" /> DÉMARRER</>}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ==================== CONTRATS PANEL ====================
+
+const ContratsPanel = () => {
+  const { joueur, refresh } = useGame();
+  const [contrats, setContrats] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        const res = await axios.get(`${API}/joueur/contrats`);
+        setContrats(res.data.contrats);
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
+    };
+    fetch();
+  }, [joueur]);
+
+  const reclamer = async (contratId) => {
+    try {
+      const res = await axios.post(`${API}/joueur/contrats/reclamer?contrat_id=${contratId}`);
+      toast.success(`+${fmt(res.data.recompenses.credits)} CR | +${res.data.recompenses.chips} Chips | +${res.data.recompenses.hackcoin} HC`);
+      const updated = await axios.get(`${API}/joueur/contrats`);
+      setContrats(updated.data.contrats);
+      await refresh();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erreur"); }
+  };
+
+  const diffColors = { RAPIDE: "var(--primary)", STANDARD: "var(--secondary)", "ÉTENDU": "var(--accent-warning)", MARATHON: "var(--accent-danger)" };
+
+  if (loading) return <div className="flex justify-center py-12"><div className="loading-spinner" /></div>;
+
+  const completed = contrats.filter(c => c.complete && c.reclame).length;
+  const total = contrats.length;
+
+  return (
+    <div className="space-y-4">
+      <div className="card-terminal p-4">
+        <div className="flex justify-between items-center mb-4">
+          <div>
+            <div className="text-xs text-[var(--text-secondary)]">[ - ] CONTRATS JOURNALIERS</div>
+            <div className="text-xs text-[var(--text-secondary)] mt-1">Complétés: {completed}/{total}</div>
+          </div>
+          <div className="text-xs text-[var(--text-secondary)] font-mono">
+            Réinitialisation: 00:00 UTC
+          </div>
+        </div>
+
+        {completed === total && total > 0 && (
+          <div className="mb-4 p-3 bg-[var(--surface-highlight)] border border-[var(--primary)] text-center">
+            <div className="text-[var(--primary)] font-bold text-sm">TOUS LES CONTRATS COMPLÉTÉS !</div>
+            <div className="text-xs text-[var(--text-secondary)] mt-1">Revenez demain pour de nouveaux contrats</div>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {contrats.map(c => {
+            const pct = Math.min(100, (c.progres / c.objectif) * 100);
+            return (
+              <div key={c.id} className={`p-4 bg-[var(--surface-highlight)] border-l-4 ${c.complete ? (c.reclame ? "border-l-[var(--text-secondary)] opacity-60" : "border-l-[var(--primary)]") : "border-l-[var(--secondary)]"}`}
+                data-testid={`contrat-${c.id}`}>
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <div className="font-bold text-sm flex items-center gap-2">
+                      {c.nom}
+                      <span className="text-[10px] px-1.5 py-0.5 font-mono" style={{ color: diffColors[c.difficulte], border: `1px solid ${diffColors[c.difficulte]}` }}>
+                        {c.difficulte}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-1">{c.desc}</div>
+                  </div>
+                  {c.complete && !c.reclame && (
+                    <button onClick={() => reclamer(c.id)} className="btn-terminal text-xs py-1 px-3" data-testid={`reclamer-${c.id}`}>
+                      RÉCLAMER
+                    </button>
+                  )}
+                  {c.reclame && <Check size={18} className="text-[var(--text-secondary)]" />}
+                </div>
+
+                <div className="mb-2">
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-[var(--text-secondary)]">Progression</span>
+                    <span className={c.complete ? "text-[var(--primary)]" : "text-[var(--secondary)]"}>
+                      {fmt(c.progres)} / {fmt(c.objectif)}
+                    </span>
+                  </div>
+                  <div className="xp-bar-track h-2">
+                    <div className="h-full transition-all" style={{ width: `${pct}%`, background: c.complete ? "var(--primary)" : "var(--secondary)" }} />
+                  </div>
+                </div>
+
+                <div className="flex gap-4 text-xs">
+                  <span className="text-[var(--accent-warning)]">{fmt(c.recompenses.credits)} CR</span>
+                  <span className="text-[var(--secondary)]">{c.recompenses.chips} Chips</span>
+                  <span className="text-[var(--primary)]">{c.recompenses.hackcoin} HC</span>
+                </div>
+              </div>
+            );
+          })}
+          {contrats.length === 0 && (
+            <div className="text-center py-8 text-[var(--text-secondary)]">Aucun contrat disponible</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== SUCCÈS PANEL ====================
+
+const SuccesPanel = () => {
+  const [succes, setSucces] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [openCat, setOpenCat] = useState(null);
+
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        const res = await axios.get(`${API}/joueur/succes`);
+        setSucces(res.data.succes);
+        const firstKey = Object.keys(res.data.succes)[0];
+        if (firstKey) setOpenCat(firstKey);
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
+    };
+    fetch();
+  }, []);
+
+  if (loading) return <div className="flex justify-center py-12"><div className="loading-spinner" /></div>;
+
+  const totalComplete = Object.values(succes).reduce((a, cat) => a + cat.succes.filter(s => s.complete).length, 0);
+  const totalSucces = Object.values(succes).reduce((a, cat) => a + cat.succes.length, 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="card-terminal p-4">
+        <div className="flex justify-between items-center mb-4">
+          <div className="text-xs text-[var(--text-secondary)]">[ - ] SUCCÈS & RÉALISATIONS</div>
+          <div className="text-sm font-bold text-[var(--accent-warning)]">
+            <Medal size={14} className="inline mr-1" />
+            {totalComplete} / {totalSucces}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {Object.entries(succes).map(([catId, cat]) => {
+            const catComplete = cat.succes.filter(s => s.complete).length;
+            const isOpen = openCat === catId;
+
+            return (
+              <div key={catId} className="border border-[var(--border)]" data-testid={`succes-cat-${catId}`}>
+                <button onClick={() => setOpenCat(isOpen ? null : catId)}
+                  className="w-full p-3 flex justify-between items-center text-left hover:bg-[var(--surface-highlight)] transition-colors">
+                  <div className="flex items-center gap-2">
+                    {isOpen ? <CaretDown size={12} /> : <CaretRight size={12} />}
+                    <span className="font-bold text-sm">{cat.nom}</span>
+                  </div>
+                  <span className={`text-xs font-mono ${catComplete === cat.succes.length ? "text-[var(--primary)]" : "text-[var(--text-secondary)]"}`}>
+                    {catComplete}/{cat.succes.length}
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div className="p-3 pt-0 space-y-2">
+                    {cat.succes.map(s => {
+                      const pct = Math.min(100, (s.progres / s.objectif) * 100);
+                      return (
+                        <div key={s.id} className={`p-3 bg-[var(--surface-highlight)] ${s.complete ? "border-l-4 border-l-[var(--primary)]" : ""}`}
+                          data-testid={`succes-${s.id}`}>
+                          <div className="flex justify-between items-start mb-1">
+                            <div>
+                              <div className={`font-bold text-sm ${s.complete ? "text-[var(--primary)]" : ""}`}>
+                                {s.complete && <Check size={12} className="inline mr-1" />}
+                                {s.nom}
+                              </div>
+                              <div className="text-xs text-[var(--text-secondary)]">{s.desc}</div>
+                            </div>
+                            <span className={`text-xs font-mono ${s.complete ? "text-[var(--primary)]" : "text-[var(--text-secondary)]"}`}>
+                              {fmt(s.progres)}/{fmt(s.objectif)}
+                            </span>
+                          </div>
+                          <div className="xp-bar-track h-1.5 mt-2">
+                            <div className="h-full transition-all" style={{ width: `${pct}%`, background: s.complete ? "var(--primary)" : "var(--secondary)" }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ==================== CLASSEMENT PANEL ====================
 
 const ClassementPanel = () => {
@@ -1077,7 +1494,15 @@ const ClassementPanel = () => {
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  const { joueur, loading: gameLoading } = useGame();
+  const { joueur, loading: gameLoading, refresh } = useGame();
+  const [retried, setRetried] = useState(false);
+
+  useEffect(() => {
+    if (user && !joueur && !gameLoading && !retried) {
+      setRetried(true);
+      refresh();
+    }
+  }, [user, joueur, gameLoading, retried, refresh]);
 
   if (loading || gameLoading) {
     return (
@@ -1088,7 +1513,12 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!user) return <Navigate to="/auth" replace />;
-  if (!joueur) return <ChoixClasse />;
+  if (!joueur && retried) return <ChoixClasse />;
+  if (!joueur) return (
+    <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+      <div className="loading-spinner" />
+    </div>
+  );
   return children;
 };
 
