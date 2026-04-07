@@ -264,3 +264,13 @@
 .log-heal { color: var(--primary); }
 .log-xp { color: var(--secondary); }
 .log-loot { color: var(--rarity-legendary); }
+
+
+/* Hack line animation */
+@keyframes hackLineSlideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.hack-line-animate {
+  animation: hackLineSlideIn 0.3s ease-out;
+}

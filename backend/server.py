@@ -112,75 +112,88 @@ ACTIVITES = {
     "sniff": {"name": "Sniff", "desc": "Capture packets", "ressource": "packets", "base_rate": 0.4, "xp_mult": 0.55},
 }
 
-# Succès/Achievements
+# Succès/Achievements - avec tiers et récompenses
 SUCCES = {
     "combat": {
         "name": "Combat", "succes": [
-            {"id": "kills_100", "name": "Premier Sang", "desc": "Éliminer 100 cibles", "objectif": 100, "stat": "kills"},
-            {"id": "kills_1000", "name": "Chasseur", "desc": "Éliminer 1,000 cibles", "objectif": 1000, "stat": "kills"},
-            {"id": "kills_10000", "name": "Exterminateur", "desc": "Éliminer 10,000 cibles", "objectif": 10000, "stat": "kills"},
-            {"id": "kills_100000", "name": "Légende", "desc": "Éliminer 100,000 cibles", "objectif": 100000, "stat": "kills"},
-            {"id": "boss_10", "name": "Tueur de Boss", "desc": "Vaincre 10 boss", "objectif": 10, "stat": "boss_kills"},
-            {"id": "boss_100", "name": "Maître des Boss", "desc": "Vaincre 100 boss", "objectif": 100, "stat": "boss_kills"},
-            {"id": "dmg_1m", "name": "Destructeur", "desc": "Infliger 1M dégâts totaux", "objectif": 1000000, "stat": "damage_total"},
-            {"id": "dmg_100m", "name": "Annihilateur", "desc": "Infliger 100M dégâts", "objectif": 100000000, "stat": "damage_total"},
+            {"id": "kills", "name": "Intrusions", "desc": "Réussir des intrusions", "tiers": [100, 500, 2500, 10000, 50000, 100000], "stat": "kills", "recompense_chips": [50, 150, 500, 2000, 8000, 25000]},
+            {"id": "boss_kills", "name": "Tueur de Boss", "desc": "Vaincre des boss", "tiers": [5, 25, 100, 500, 2000], "stat": "boss_kills", "recompense_chips": [100, 400, 1500, 5000, 20000]},
+            {"id": "damage_total", "name": "Destructeur", "desc": "Infliger des dégâts", "tiers": [100000, 1000000, 50000000, 500000000, 5000000000], "stat": "damage_total", "recompense_chips": [50, 200, 1000, 5000, 25000]},
+            {"id": "streak_max", "name": "Séries", "desc": "Meilleure série de kills", "tiers": [10, 50, 200, 1000], "stat": "streak", "recompense_chips": [100, 500, 2000, 10000]},
         ]
     },
     "collecte": {
         "name": "Collecte", "succes": [
-            {"id": "snippets_1000", "name": "Codeur", "desc": "Collecter 1,000 snippets", "objectif": 1000, "stat": "snippets"},
-            {"id": "snippets_100000", "name": "Architecte Code", "desc": "Collecter 100K snippets", "objectif": 100000, "stat": "snippets"},
-            {"id": "cycles_1000", "name": "Calculateur", "desc": "Collecter 1,000 cycles", "objectif": 1000, "stat": "cycles"},
-            {"id": "hashes_1000", "name": "Mineur", "desc": "Collecter 1,000 hashes", "objectif": 1000, "stat": "hashes"},
-            {"id": "packets_1000", "name": "Sniffeur", "desc": "Collecter 1,000 packets", "objectif": 1000, "stat": "packets"},
+            {"id": "snippets", "name": "Codeur", "desc": "Collecter des snippets", "tiers": [500, 5000, 50000, 500000, 5000000], "stat": "snippets", "recompense_chips": [30, 150, 800, 4000, 20000]},
+            {"id": "cycles", "name": "Calculateur", "desc": "Collecter des cycles", "tiers": [500, 5000, 50000, 500000, 5000000], "stat": "cycles", "recompense_chips": [30, 150, 800, 4000, 20000]},
+            {"id": "hashes", "name": "Mineur", "desc": "Collecter des hashes", "tiers": [500, 5000, 50000, 500000, 5000000], "stat": "hashes", "recompense_chips": [30, 150, 800, 4000, 20000]},
+            {"id": "packets", "name": "Sniffeur", "desc": "Collecter des packets", "tiers": [500, 5000, 50000, 500000, 5000000], "stat": "packets", "recompense_chips": [30, 150, 800, 4000, 20000]},
         ]
     },
     "equipement": {
         "name": "Équipement", "succes": [
-            {"id": "equip_rare", "name": "Collector", "desc": "Équiper un item Rare", "objectif": 1, "stat": "equip_rare"},
-            {"id": "equip_epique", "name": "Élite", "desc": "Équiper un item Épique", "objectif": 1, "stat": "equip_epique"},
-            {"id": "equip_leg", "name": "Légendaire", "desc": "Équiper un item Légendaire", "objectif": 1, "stat": "equip_legendaire"},
-            {"id": "equip_myth", "name": "Mythique", "desc": "Équiper un item Mythique", "objectif": 1, "stat": "equip_mythique"},
-            {"id": "amelio_10", "name": "Améliorateur", "desc": "Réussir 10 améliorations", "objectif": 10, "stat": "ameliorations"},
-            {"id": "amelio_100", "name": "Expert", "desc": "Réussir 100 améliorations", "objectif": 100, "stat": "ameliorations"},
+            {"id": "ameliorations", "name": "Améliorateur", "desc": "Réussir des améliorations", "tiers": [5, 25, 100, 500], "stat": "ameliorations", "recompense_chips": [100, 500, 2000, 10000]},
+            {"id": "items_decompiles", "name": "Recycleur", "desc": "Décompiler des items", "tiers": [10, 50, 250, 1000, 5000], "stat": "items_decompiles", "recompense_chips": [30, 150, 800, 4000, 20000]},
         ]
     },
     "economie": {
         "name": "Économie", "succes": [
-            {"id": "cr_100k", "name": "Riche", "desc": "Accumuler 100K crédits", "objectif": 100000, "stat": "credits_gagnes"},
-            {"id": "cr_10m", "name": "Millionnaire", "desc": "Accumuler 10M crédits", "objectif": 10000000, "stat": "credits_gagnes"},
-            {"id": "cr_1b", "name": "Milliardaire", "desc": "Accumuler 1B crédits", "objectif": 1000000000, "stat": "credits_gagnes"},
-            {"id": "chips_10k", "name": "Chipeur", "desc": "Accumuler 10K chips", "objectif": 10000, "stat": "chips_gagnes"},
-            {"id": "decomp_100", "name": "Recycleur", "desc": "Décompiler 100 items", "objectif": 100, "stat": "items_decompiles"},
+            {"id": "credits_gagnes", "name": "Capitaliste", "desc": "Gagner des crédits", "tiers": [50000, 500000, 5000000, 50000000, 500000000, 5000000000], "stat": "credits_gagnes", "recompense_chips": [30, 150, 800, 4000, 20000, 100000]},
+            {"id": "chips_gagnes", "name": "Chipeur", "desc": "Gagner des chips", "tiers": [500, 5000, 50000, 250000], "stat": "chips_gagnes", "recompense_chips": [50, 250, 1500, 8000]},
         ]
     },
     "progression": {
         "name": "Progression", "succes": [
-            {"id": "niveau_10", "name": "Débutant", "desc": "Atteindre niveau 10", "objectif": 10, "stat": "niveau"},
-            {"id": "niveau_50", "name": "Vétéran", "desc": "Atteindre niveau 50", "objectif": 50, "stat": "niveau"},
-            {"id": "niveau_100", "name": "Maître", "desc": "Atteindre niveau 100", "objectif": 100, "stat": "niveau"},
-            {"id": "prestige_1", "name": "Renaissance", "desc": "Effectuer 1 prestige", "objectif": 1, "stat": "prestige"},
-            {"id": "prestige_5", "name": "Transcendance", "desc": "Effectuer 5 prestiges", "objectif": 5, "stat": "prestige"},
+            {"id": "niveau", "name": "Montée en Puissance", "desc": "Atteindre un niveau", "tiers": [5, 15, 50, 100, 250, 500, 1000], "stat": "niveau", "recompense_chips": [20, 80, 300, 1000, 5000, 15000, 50000]},
+            {"id": "prestige", "name": "Renaissance", "desc": "Effectuer des prestiges", "tiers": [1, 3, 5, 10], "stat": "prestige", "recompense_chips": [500, 2000, 8000, 30000]},
         ]
     },
     "contrats": {
         "name": "Contrats", "succes": [
-            {"id": "contrat_1", "name": "Contractant", "desc": "Compléter 1 contrat", "objectif": 1, "stat": "contrats_completes"},
-            {"id": "contrat_10", "name": "Professionnel", "desc": "Compléter 10 contrats", "objectif": 10, "stat": "contrats_completes"},
-            {"id": "contrat_100", "name": "Mercenaire", "desc": "Compléter 100 contrats", "objectif": 100, "stat": "contrats_completes"},
-            {"id": "contrat_daily", "name": "Régulier", "desc": "Compléter tous les contrats journaliers", "objectif": 1, "stat": "jours_parfaits"},
+            {"id": "contrats_completes", "name": "Mercenaire", "desc": "Compléter des contrats", "tiers": [5, 25, 100, 500, 2000], "stat": "contrats_completes", "recompense_chips": [50, 250, 1000, 5000, 25000]},
+            {"id": "jours_parfaits", "name": "Régulier", "desc": "Jours parfaits (tous contrats)", "tiers": [1, 5, 15, 50, 100], "stat": "jours_parfaits", "recompense_chips": [100, 500, 2000, 10000, 50000]},
         ]
     },
 }
 
-# Contrats journaliers
+# Contrats journaliers - tous basés sur les intrusions
 CONTRATS_TEMPLATES = [
-    {"type": "kills", "nom": "Élimination Rapide", "desc": "Réussir {objectif} intrusions", "objectifs": [100, 250, 500, 1000], "recompenses_mult": [1, 2, 3, 5]},
-    {"type": "boss", "nom": "Chasse au Boss", "desc": "Vaincre {objectif} boss", "objectifs": [1, 3, 5, 10], "recompenses_mult": [2, 4, 6, 10]},
-    {"type": "collecte", "nom": "Récolte Standard", "desc": "Effectuer {objectif} actions de collecte", "objectifs": [50, 150, 300, 600], "recompenses_mult": [1, 2, 3, 5]},
-    {"type": "amelioration", "nom": "Amélioration", "desc": "Réussir {objectif} améliorations d'items", "objectifs": [1, 3, 5, 10], "recompenses_mult": [2, 4, 6, 10]},
-    {"type": "decompilation", "nom": "Recyclage", "desc": "Décompiler {objectif} items", "objectifs": [5, 15, 30, 50], "recompenses_mult": [1, 2, 3, 4]},
+    {"type": "kills", "nom": "Élimination Rapide", "desc": "Réussir {objectif} intrusions", "objectifs": [100, 250, 500, 1000], "difficulte": ["RAPIDE", "RAPIDE", "STANDARD", "STANDARD"]},
+    {"type": "kills", "nom": "Assaut Massif", "desc": "Réussir {objectif} intrusions", "objectifs": [300, 600, 1200, 2500], "difficulte": ["STANDARD", "ÉTENDU", "ÉTENDU", "MARATHON"]},
+    {"type": "kills", "nom": "Frappe Chirurgicale", "desc": "Réussir {objectif} intrusions", "objectifs": [150, 350, 700, 1500], "difficulte": ["RAPIDE", "STANDARD", "ÉTENDU", "MARATHON"]},
+    {"type": "kills", "nom": "Opération Fantôme", "desc": "Réussir {objectif} intrusions", "objectifs": [200, 450, 900, 2000], "difficulte": ["RAPIDE", "STANDARD", "ÉTENDU", "MARATHON"]},
+    {"type": "kills", "nom": "Blitz Réseau", "desc": "Réussir {objectif} intrusions", "objectifs": [80, 200, 400, 800], "difficulte": ["RAPIDE", "RAPIDE", "STANDARD", "ÉTENDU"]},
+    {"type": "kills", "nom": "Protocole Rouge", "desc": "Réussir {objectif} intrusions", "objectifs": [500, 1000, 2000, 5000], "difficulte": ["STANDARD", "ÉTENDU", "MARATHON", "MARATHON"]},
 ]
+
+# Hardware Shop modules
+HARDWARE_MODULES = {
+    "ressources": {
+        "nom": "RESSOURCES",
+        "modules": {
+            "alimentation": {"nom": "Alimentation", "desc": "XP Récolte", "effet": "+{val}% XP Récolte (+0.05%/Niv)", "base": 0.05, "par_niv": 0.05, "cout_type": "mixte"},
+            "filtre_loot": {"nom": "Filtre Loot", "desc": "Rareté Items", "effet": "+{val}% Rareté Items (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "mixte"},
+            "amplificateur": {"nom": "Amplificateur Drop", "desc": "Taux de Drop", "effet": "+{val}% Taux Drop (+0.5%/Niv)", "base": 1.0, "par_niv": 0.5, "cout_type": "mixte"},
+        }
+    },
+    "combat": {
+        "nom": "COMBAT",
+        "modules": {
+            "scanner": {"nom": "Scan Vulnérabilité", "desc": "Chance Critique", "effet": "+{val}% Chance Crit (+0.1%/Niv)", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
+            "buffer": {"nom": "Buffer Overflow", "desc": "Dégâts Critiques", "effet": "+{val}% Dégâts Crit (+0.1%/Niv)", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
+            "overclock": {"nom": "Overclock", "desc": "Vitesse Attaque", "effet": "+{val}% Vitesse ATK (+0.1%/Niv)", "base": 0.1, "par_niv": 0.1, "cout_type": "credits"},
+            "tracking": {"nom": "Algorithme Tracking", "desc": "Précision", "effet": "+{val}% Précision (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
+            "tor": {"nom": "Noeud Tor", "desc": "Évasion", "effet": "+{val}% Évasion (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
+            "encryption": {"nom": "Module Encryption", "desc": "Défense", "effet": "+{val}% Défense (+0.5%/Niv)", "base": 0.5, "par_niv": 0.5, "cout_type": "credits"},
+        }
+    },
+    "richesse": {
+        "nom": "RICHESSE & XP",
+        "modules": {
+            "power_supply": {"nom": "Bloc d'Alim", "desc": "XP Récolte", "effet": "x{val} XP Récolte (+0.05/Niv)", "base": 1.0, "par_niv": 0.05, "cout_type": "mixte"},
+        }
+    },
+}
 
 EVENTS = [
     {"id": "pare_feu", "name": "PARE-FEU BANCAIRE", "desc": "Le firewall de la banque centrale!", "hp_base": 8000000, "heures": [0, 12]},
@@ -242,11 +255,12 @@ def generer_item(niveau, zone_id=0, boss=False, event=False):
         val = af["tiers"][min(tier-1, 9)] * (0.75 + random.random() * 0.5)
         affixes.append({"id": af["id"], "name": af["name"], "tier": tier, "valeur": round(val, 2), "fmt": af["fmt"], "verrouille": False})
     
+    niv_req = max(1, min(niveau, int(ilvl * 0.75)))
     return {
         "id": secrets.token_hex(8), "nom": f"{random.choice(PREFIXES)} {slot['name']} {random.choice(SUFFIXES)}",
         "slot": slot_key, "slot_nom": slot["name"], "slot_icon": slot["icon"],
         "rarete": rarete_key, "rarete_nom": rarete["name"], "rarete_color": rarete["color"],
-        "ilvl": ilvl, "ratio": ratio, "niveau_requis": max(1, int(ilvl * 0.75)), "stabilite": stabilite, "stabilite_max": 30,
+        "ilvl": ilvl, "ratio": ratio, "niveau_requis": niv_req, "stabilite": stabilite, "stabilite_max": 30,
         "stat_implicite": {"id": slot["stat_base"], "name": af_data["name"], "valeur": round(val_imp, 2), "fmt": af_data["fmt"]},
         "affixes": affixes, "ameliorations": 0, "amelio_max": 5 + (2 if rarete_key in ["LEGENDAIRE", "MYTHIQUE"] else 0),
         "boss_drop": boss, "event_drop": event, "cree_le": datetime.now(timezone.utc).isoformat()
@@ -287,15 +301,16 @@ def calculer_stats(j):
     return stats
 
 def generer_contrats_journaliers():
-    """Génère les contrats du jour"""
+    """Génère 6 contrats du jour - tous basés sur les intrusions"""
     contrats = []
     templates = CONTRATS_TEMPLATES.copy()
     random.shuffle(templates)
     
-    for i, t in enumerate(templates[:4]):  # 4 contrats par jour
-        diff = random.randint(0, 3)  # Difficulté 0-3
+    for i, t in enumerate(templates[:6]):
+        diff = random.randint(0, 3)
         obj = t["objectifs"][diff]
-        mult = t["recompenses_mult"][diff]
+        diff_name = t["difficulte"][diff]
+        mult = diff + 1
         
         contrats.append({
             "id": f"contrat_{i}_{secrets.token_hex(4)}",
@@ -304,7 +319,7 @@ def generer_contrats_journaliers():
             "desc": t["desc"].format(objectif=obj),
             "objectif": obj,
             "progres": 0,
-            "difficulte": ["RAPIDE", "STANDARD", "ÉTENDU", "MARATHON"][diff],
+            "difficulte": diff_name,
             "recompenses": {
                 "credits": int(50000 * mult * (1 + diff * 0.5)),
                 "chips": int(500 * mult * (1 + diff * 0.3)),
@@ -314,6 +329,21 @@ def generer_contrats_journaliers():
             "reclame": False
         })
     return contrats
+
+def cout_hardware(niveau):
+    """Calcule le coût d'upgrade hardware"""
+    base_chips = 500
+    base_credits = 50000
+    base_snippets = 5000
+    scale = 1.12
+    return {
+        "chips": int(base_chips * (scale ** niveau)),
+        "credits": int(base_credits * (scale ** niveau)),
+        "snippets": int(base_snippets * (scale ** niveau)),
+        "cycles": int(base_snippets * 0.8 * (scale ** niveau)),
+        "hashes": int(base_snippets * 0.6 * (scale ** niveau)),
+        "packets": int(base_snippets * 0.4 * (scale ** niveau)),
+    }
 
 # ==================== PYDANTIC MODELS ====================
 
@@ -437,7 +467,10 @@ async def creer_joueur(inp: CreateInput, user: dict = Depends(get_user)):
         "succes": {},
         "contrats": generer_contrats_journaliers(),
         "contrats_date": aujourdhui,
-        "guilde_id": None, "guilde_boosts": {},
+        "contrat_actif": None,
+        "hardware": {},
+        "logs": [],
+        "guilde_id": None, "guilde_boosts": {}, "guilde_taxes": {},
         "cree_le": datetime.now(timezone.utc).isoformat()
     }
     await db.joueurs.insert_one(doc)
@@ -455,6 +488,7 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
     
     stats = calculer_stats(j)
     zone = ZONES[min(j["zone_actuelle"], len(ZONES)-1)]
+    zone_tier = min(j["zone_actuelle"] + 1, 8)
     
     kills, dmg = min(inp.kills, 20000), min(inp.damage, 99999999999)
     
@@ -462,13 +496,31 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
     taxe_cr = j.get("guilde_taxes", {}).get("credits", 0) / 100
     taxe_xp = j.get("guilde_taxes", {}).get("xp", 0) / 100
     
-    mult_xp = (1 + stats.get("bonus_xp", 0) / 100) * (1 - taxe_xp)
+    # Hardware bonuses
+    hw = j.get("hardware", {})
+    hw_xp_mult = 1 + hw.get("alimentation", {}).get("niveau", 0) * 0.05
+    hw_rarity_mult = 1 + hw.get("filtre_loot", {}).get("niveau", 0) * 0.005
+    hw_drop_mult = 1 + hw.get("amplificateur", {}).get("niveau", 0) * 0.01
+    hw_crit_chance = hw.get("scanner", {}).get("niveau", 0) * 0.001
+    hw_crit_dmg = hw.get("buffer", {}).get("niveau", 0) * 0.001
+    hw_atk_speed = hw.get("overclock", {}).get("niveau", 0) * 0.001
+    hw_accuracy = hw.get("tracking", {}).get("niveau", 0) * 0.005
+    hw_evasion = hw.get("tor", {}).get("niveau", 0) * 0.005
+    hw_defense = hw.get("encryption", {}).get("niveau", 0) * 0.005
+    
+    mult_xp = (1 + stats.get("bonus_xp", 0) / 100) * (1 - taxe_xp) * hw_xp_mult
     mult_cr = (1 + stats.get("bonus_cr", 0) / 100) * zone.get("bonus_cr", 1) * (1 - taxe_cr)
     mult_boss = 20 if inp.boss else 1
     
     xp_gain = int(zone["xp"] * max(1, kills) * mult_xp * mult_boss)
     cr_gain = int(zone["cr"] * max(1, kills) * mult_cr * mult_boss)
     chips_gain = kills // 8 + (kills // 3 if inp.boss else 0)
+    
+    # Ressources gagnées en combat
+    res_snippets = int(kills * zone_tier * 2 + (kills * 5 if inp.boss else 0))
+    res_cycles = int(kills * max(1, zone_tier - 1) * 2 + (kills * 3 if inp.boss else 0))
+    res_hashes = int(kills * zone_tier + (kills * 4 if inp.boss else 0))
+    res_packets = int(kills * max(1, zone_tier - 1) + (kills * 2 if inp.boss else 0))
     
     # Level up
     new_xp, new_niveau, xp_next = j["xp"] + xp_gain, j["niveau"], j["xp_prochain"]
@@ -481,28 +533,36 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
     
     # Drops
     drops = []
-    chance = (6 + stats.get("taux_drop", 0)) * zone.get("bonus_rarete", 1)
+    chance = (6 + stats.get("taux_drop", 0)) * zone.get("bonus_rarete", 1) * hw_drop_mult
     for _ in range(min(kills + (3 if inp.boss else 0), 150)):
         if len(j.get("inventaire", [])) >= 100: break
         if random.randint(0, 999) < chance * 10:
             drops.append(generer_item(j["niveau"], j["zone_actuelle"], inp.boss))
             if len(drops) >= 12: break
     
-    # Mise à jour contrats
+    # Mise à jour contrats - seulement le contrat actif
     contrats = j.get("contrats", [])
+    contrat_actif_id = j.get("contrat_actif", None)
     for c in contrats:
-        if c["type"] == "kills" and not c["complete"]:
+        if c["id"] != contrat_actif_id: continue
+        if c.get("reclame") or c.get("complete"): continue
+        if c["type"] == "kills":
             c["progres"] = min(c["progres"] + kills, c["objectif"])
             if c["progres"] >= c["objectif"]: c["complete"] = True
-        elif c["type"] == "boss" and inp.boss and not c["complete"]:
+        elif c["type"] == "boss" and inp.boss:
             c["progres"] = min(c["progres"] + 1, c["objectif"])
+            if c["progres"] >= c["objectif"]: c["complete"] = True
+        elif c["type"] == "loot" and drops:
+            c["progres"] = min(c["progres"] + len(drops), c["objectif"])
             if c["progres"] >= c["objectif"]: c["complete"] = True
     
     update = {
         "$set": {"xp": new_xp, "niveau": new_niveau, "xp_prochain": xp_next, 
                  "streak": max(inp.streak, j.get("streak", 0)), "contrats": contrats},
         "$inc": {"kills": kills, "damage_total": dmg, "credits": cr_gain, "chips": chips_gain,
-                 "statistiques.credits_gagnes": cr_gain, "statistiques.chips_gagnes": chips_gain}
+                 "statistiques.credits_gagnes": cr_gain, "statistiques.chips_gagnes": chips_gain,
+                 "ressources.snippets": res_snippets, "ressources.cycles": res_cycles,
+                 "ressources.hashes": res_hashes, "ressources.packets": res_packets}
     }
     if inp.boss: update["$inc"]["boss_kills"] = 1
     if drops: update["$push"] = {"inventaire": {"$each": drops}}
@@ -517,6 +577,7 @@ async def sync_combat(inp: SyncInput, user: dict = Depends(get_user)):
         })
     
     return {"ok": True, "xp_gain": xp_gain, "cr_gain": cr_gain, "chips_gain": chips_gain,
+            "res_snippets": res_snippets, "res_cycles": res_cycles, "res_hashes": res_hashes, "res_packets": res_packets,
             "niveau_up": new_niveau if leveled else None, "drops": drops}
 
 @api.post("/joueur/changer-zone")
@@ -813,14 +874,26 @@ async def get_contrats(user: dict = Depends(get_user)):
     j = await db.joueurs.find_one({"user_id": user["_id"]})
     if not j: raise HTTPException(404)
     
-    # Reset si nouveau jour
     aujourdhui = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if j.get("contrats_date") != aujourdhui:
         contrats = generer_contrats_journaliers()
-        await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"contrats": contrats, "contrats_date": aujourdhui}})
-        return {"contrats": contrats, "date": aujourdhui}
+        await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"contrats": contrats, "contrats_date": aujourdhui, "contrat_actif": None}})
+        return {"contrats": contrats, "date": aujourdhui, "contrat_actif": None, "bonus_clear": 6}
     
-    return {"contrats": j.get("contrats", []), "date": j.get("contrats_date")}
+    return {"contrats": j.get("contrats", []), "date": j.get("contrats_date"), "contrat_actif": j.get("contrat_actif"), "bonus_clear": 6}
+
+@api.post("/joueur/contrats/activer")
+async def activer_contrat(contrat_id: str, user: dict = Depends(get_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j: raise HTTPException(404)
+    
+    contrats = j.get("contrats", [])
+    contrat = next((c for c in contrats if c["id"] == contrat_id), None)
+    if not contrat: raise HTTPException(404, "Contrat non trouvé")
+    if contrat.get("reclame"): raise HTTPException(400, "Contrat déjà réclamé")
+    
+    await db.joueurs.update_one({"user_id": user["_id"]}, {"$set": {"contrat_actif": contrat_id}})
+    return {"ok": True, "contrat_actif": contrat_id}
 
 @api.post("/joueur/contrats/reclamer")
 async def reclamer_contrat(contrat_id: str, user: dict = Depends(get_user)):
@@ -836,8 +909,8 @@ async def reclamer_contrat(contrat_id: str, user: dict = Depends(get_user)):
     contrat["reclame"] = True
     recompenses = contrat["recompenses"]
     
-    # Vérifier si tous les contrats sont complétés
-    tous_completes = all(c["complete"] and c["reclame"] for c in contrats if c["id"] != contrat_id) and contrat["complete"]
+    tous_completes = all(c.get("reclame") for c in contrats)
+    bonus_clear = 0
     
     update = {
         "$set": {"contrats": contrats},
@@ -845,10 +918,99 @@ async def reclamer_contrat(contrat_id: str, user: dict = Depends(get_user)):
                  "hackcoin": recompenses["hackcoin"], "statistiques.contrats_completes": 1}
     }
     if tous_completes:
+        bonus_clear = 6
+        update["$inc"]["hackcoin"] = recompenses["hackcoin"] + bonus_clear
         update["$inc"]["statistiques.jours_parfaits"] = 1
     
     await db.joueurs.update_one({"user_id": user["_id"]}, update)
-    return {"ok": True, "recompenses": recompenses}
+    return {"ok": True, "recompenses": recompenses, "bonus_clear": bonus_clear if tous_completes else 0}
+
+# ==================== HARDWARE SHOP ====================
+
+@api.get("/joueur/hardware")
+async def get_hardware(user: dict = Depends(get_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j: raise HTTPException(404)
+    
+    hw = j.get("hardware", {})
+    result = {}
+    
+    for cat_id, cat in HARDWARE_MODULES.items():
+        modules = {}
+        for mod_id, mod in cat["modules"].items():
+            niveau = hw.get(mod_id, {}).get("niveau", 0)
+            valeur = mod["base"] + niveau * mod["par_niv"]
+            cout = cout_hardware(niveau)
+            modules[mod_id] = {
+                "nom": mod["nom"],
+                "desc": mod["desc"],
+                "effet": mod["effet"].format(val=round(valeur, 2)),
+                "niveau": niveau,
+                "valeur": round(valeur, 2),
+                "cout": cout,
+                "par_niv": mod["par_niv"]
+            }
+        result[cat_id] = {"nom": cat["nom"], "modules": modules}
+    
+    return {"hardware": result}
+
+@api.post("/joueur/hardware/upgrade")
+async def upgrade_hardware(module_id: str, quantite: int = 1, user: dict = Depends(get_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j: raise HTTPException(404)
+    
+    # Trouver le module
+    mod_data = None
+    for cat in HARDWARE_MODULES.values():
+        if module_id in cat["modules"]:
+            mod_data = cat["modules"][module_id]
+            break
+    if not mod_data: raise HTTPException(404, "Module inconnu")
+    
+    hw = j.get("hardware", {})
+    niveau_actuel = hw.get(module_id, {}).get("niveau", 0)
+    quantite = min(quantite, 25)
+    
+    total_cost = {"chips": 0, "credits": 0, "snippets": 0, "cycles": 0, "hashes": 0, "packets": 0}
+    for i in range(quantite):
+        cout = cout_hardware(niveau_actuel + i)
+        for k, v in cout.items():
+            total_cost[k] += v
+    
+    # Vérifier les ressources
+    if j.get("chips", 0) < total_cost["chips"]: raise HTTPException(400, "Pas assez de chips")
+    if j.get("credits", 0) < total_cost["credits"]: raise HTTPException(400, "Pas assez de crédits")
+    res = j.get("ressources", {})
+    for r in ["snippets", "cycles", "hashes", "packets"]:
+        if res.get(r, 0) < total_cost[r]: raise HTTPException(400, f"Pas assez de {r}")
+    
+    nouveau_niveau = niveau_actuel + quantite
+    valeur = mod_data["base"] + nouveau_niveau * mod_data["par_niv"]
+    
+    update = {
+        "$set": {f"hardware.{module_id}.niveau": nouveau_niveau},
+        "$inc": {
+            "chips": -total_cost["chips"],
+            "credits": -total_cost["credits"],
+            "ressources.snippets": -total_cost["snippets"],
+            "ressources.cycles": -total_cost["cycles"],
+            "ressources.hashes": -total_cost["hashes"],
+            "ressources.packets": -total_cost["packets"],
+        }
+    }
+    await db.joueurs.update_one({"user_id": user["_id"]}, update)
+    
+    return {"ok": True, "module": module_id, "nouveau_niveau": nouveau_niveau, "valeur": round(valeur, 2), "cout_total": total_cost}
+
+# ==================== JOURNAL/LOGS ====================
+
+@api.get("/joueur/logs")
+async def get_logs(user: dict = Depends(get_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j: raise HTTPException(404)
+    
+    logs = j.get("logs", [])[-100:]
+    return {"logs": logs}
 
 # ==================== SUCCÈS ====================
 
@@ -864,26 +1026,53 @@ async def get_succes(user: dict = Depends(get_user)):
         "damage_total": j.get("damage_total", 0),
         "niveau": j.get("niveau", 1),
         "prestige": j.get("prestige", 0),
+        "streak": j.get("streak", 0),
         **j.get("ressources", {}),
         **j.get("statistiques", {})
     }
+    
+    total_succes = 0
+    total_complete = 0
+    total_tiers = 0
+    tiers_complete = 0
     
     for cat_id, cat in SUCCES.items():
         cat_succes = []
         for s in cat["succes"]:
             progres = stats_joueur.get(s["stat"], 0)
-            complete = progres >= s["objectif"]
+            tiers = s["tiers"]
+            tier_actuel = 0
+            for i, seuil in enumerate(tiers):
+                if progres >= seuil:
+                    tier_actuel = i + 1
+            
+            total_tiers += len(tiers)
+            tiers_complete += tier_actuel
+            total_succes += 1
+            if tier_actuel == len(tiers):
+                total_complete += 1
+            
+            prochain_objectif = tiers[min(tier_actuel, len(tiers) - 1)]
+            
             cat_succes.append({
                 "id": s["id"],
                 "nom": s["name"],
                 "desc": s["desc"],
-                "objectif": s["objectif"],
-                "progres": min(progres, s["objectif"]),
-                "complete": complete
+                "tiers": tiers,
+                "tier_actuel": tier_actuel,
+                "tier_max": len(tiers),
+                "objectif": prochain_objectif,
+                "progres": min(progres, prochain_objectif),
+                "progres_total": progres,
+                "complete": tier_actuel == len(tiers),
+                "recompense_chips": s["recompense_chips"]
             })
         result[cat_id] = {"nom": cat["name"], "succes": cat_succes}
     
-    return {"succes": result}
+    chip_mult = round(1.0 + tiers_complete * 0.015, 2)
+    
+    return {"succes": result, "total_succes": total_succes, "total_complete": total_complete,
+            "total_tiers": total_tiers, "tiers_complete": tiers_complete, "chip_mult": chip_mult}
 
 # ==================== GUILDES/SYNDICATS ====================
 
@@ -1081,6 +1270,30 @@ async def get_activites(): return {"activites": ACTIVITES}
 
 @api.get("/jeu/succes")
 async def get_succes_data(): return {"succes": SUCCES}
+
+@api.get("/jeu/hardware")
+async def get_hardware_data(): return {"modules": HARDWARE_MODULES}
+
+# ==================== GUILD TAXES CONFIG ====================
+
+@api.post("/guilde/configurer-taxes")
+async def configurer_taxes(credits: int = 5, xp: int = 2, ressources: int = 1, user: dict = Depends(get_user)):
+    j = await db.joueurs.find_one({"user_id": user["_id"]})
+    if not j or not j.get("guilde_id"): raise HTTPException(400, "Pas dans un syndicat")
+    
+    g = await db.guildes.find_one({"id": j["guilde_id"]})
+    if not g: raise HTTPException(404)
+    if g["chef_id"] != user["_id"]: raise HTTPException(403, "Chef requis")
+    
+    credits = max(0, min(20, credits))
+    xp = max(0, min(20, xp))
+    ressources = max(0, min(20, ressources))
+    
+    taxes = {"credits": credits, "xp": xp, "ressources": ressources}
+    await db.guildes.update_one({"id": j["guilde_id"]}, {"$set": {"taxes": taxes}})
+    await db.joueurs.update_many({"guilde_id": j["guilde_id"]}, {"$set": {"guilde_taxes": taxes}})
+    
+    return {"ok": True, "taxes": taxes}
 
 app.include_router(api)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
